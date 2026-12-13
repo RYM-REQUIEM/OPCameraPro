@@ -26,30 +26,58 @@ object Hasselblad: BaseHook() {
                             }
                         }
                     }
-                }.single()
+                }.singleOrNull()
+                if (clas == null) {
+                    XposedBridge.log("OPCameraPro: Hasselblad target class not found")
+                    return
+                }
 
                 XposedBridge.log("OPCameraPro: find Hasselblad class: ${clas}")
 
-                XposedHelpers.findAndHookMethod(
-                    ClassLoader::class.java,
-                    "loadClass",
-                    String::class.java,
-                    object : XC_MethodHook() {
-                        override fun afterHookedMethod(param: MethodHookParam) {
-                            val className = param.args[0] as String
-                            if (className == clas.name) {
-                                XposedBridge.log("OPCameraPro: find Hasselblad ClassLoader: ${param.thisObject}")
-                                val clazz = param.result as Class<*>
-
-                                XposedBridge.hookAllConstructors(clazz, object : XC_MethodHook() {
-                                    override fun beforeHookedMethod(param: MethodHookParam) {
-                                        param.args[0] = true
+                var hooked = false
+                fun hookWatermarkClass(clazz: Class<*>) {
+                    if (hooked) return
+                    hooked = true
+                    clazz.declaredConstructors.filter { !it.isSynthetic }.forEach { ctor ->
+                        XposedBridge.hookMethod(ctor, object : XC_MethodHook() {
+                            override fun beforeHookedMethod(param: MethodHookParam) {
+                                val args = param.args
+                                when {
+                                    // C15: (boolean isHasselDevice, String deviceName, int subWatermarkType, ...)
+                                    args.size >= 3 && args[0] is Boolean && args[2] is Int -> {
+                                        args[0] = true
                                     }
-                                })
+                                    // C16/C17: (String deviceName, int subWatermarkType, boolean isHasselDevice, ...)
+                                    args.size >= 3 && args[0] is String && args[1] is Int && args[2] is Boolean -> {
+                                        args[2] = true
+                                    }
+                                }
+                            }
+                        })
+                    }
+                    XposedBridge.log("OPCameraPro: hooked Hasselblad watermark class ${clazz.name}")
+                }
+
+                val loaded = XposedHelpers.findClassIfExists(clas.name, lpparam.classLoader)
+                if (loaded != null) {
+                    hookWatermarkClass(loaded)
+                } else {
+                    XposedHelpers.findAndHookMethod(
+                        ClassLoader::class.java,
+                        "loadClass",
+                        String::class.java,
+                        object : XC_MethodHook() {
+                            override fun afterHookedMethod(param: MethodHookParam) {
+                                if (hooked) return
+                                val className = param.args[0] as? String ?: return
+                                if (className == clas.name) {
+                                    val clazz = param.result as? Class<*> ?: return
+                                    hookWatermarkClass(clazz)
+                                }
                             }
                         }
-                    }
-                )
+                    )
+                }
             } catch (e: Throwable) {
                 XposedBridge.log("OPCameraPro: find Method error! ${e.message}")
                 e.printStackTrace()
@@ -67,7 +95,7 @@ object HasselbladWatermarkHook: BaseHook() {
     }
 
     fun handleLoadPackage(lpparam: XC_LoadPackage.LoadPackageParam) {
-        if (lpparam.packageName == "com.coloros.gallery3d") {
+        if (lpparam.packageName == "com.coloros.gallery3d" || lpparam.packageName == "com.oneplus.gallery") {
             Hasselblad.setLoadPackageParam(lpparam)
             init()
         }

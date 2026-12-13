@@ -4,7 +4,9 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.util.Log
 import com.tlsu.opluscamerapro.utils.DeviceCheck
+import com.tlsu.opluscamerapro.utils.App
 import com.topjohnwu.superuser.Shell
+import de.robv.android.xposed.XSharedPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -84,6 +86,12 @@ object ConfigManager {
                     if (jsonStr.isNotBlank()) {
                         val config = parseConfig(jsonStr)
                         _configState.update { config }
+                        runCatching {
+                            App.instance?.getSharedPreferences("opcamerapro_prefs", Context.MODE_WORLD_READABLE)
+                                ?.edit()
+                                ?.putString("config_json", jsonStr)
+                                ?.apply()
+                        }
                     } else {
 
                     }
@@ -357,7 +365,15 @@ object ConfigManager {
             }
             
             val jsonStr = json.toString(4)
-            
+
+            // 同步保存到 LSPosed XSharedPreferences，确保相册/相机无需 root 也能读取
+            runCatching {
+                App.instance?.getSharedPreferences("opcamerapro_prefs", Context.MODE_WORLD_READABLE)
+                    ?.edit()
+                    ?.putString("config_json", jsonStr)
+                    ?.apply()
+            }
+
             if (Shell.getShell().isRoot) {
                 // 确保目录存在
                 ensureConfigDirExists()
@@ -377,6 +393,11 @@ object ConfigManager {
                 
                 // 删除临时文件
                 tempFile.delete()
+            } else {
+                runCatching {
+                    File(CONFIG_DIR).mkdirs()
+                    File(CONFIG_FILE).writeText(jsonStr)
+                }
             }
             
             // 更新状态
@@ -453,19 +474,31 @@ object ConfigManager {
         return _configState.value
     }
     
-    // 重新加载配置
+    // 重新加载配置（在宿主进程中禁止调用 su）
     fun reloadConfig() {
-        Shell.getShell().newJob().add("cat $CONFIG_FILE").to(
-            ArrayList<String>(), ArrayList<String>()
-        ).exec().let { result ->
-            if (result.isSuccess) {
-                val jsonStr = result.out.joinToString("\n")
-                if (jsonStr.isNotBlank()) {
-                    val config = parseConfig(jsonStr)
-                    _configState.update { config }
-                    Log.d(TAG, "Config reloaded successfully, AI Composition = ${config.gallerySettings.enableAIComposition}")
-                }
-            }
+        val jsonStr = runCatching {
+            val file = File(CONFIG_FILE)
+            if (file.isFile && file.canRead()) {
+                file.readText().takeIf { it.isNotBlank() }
+            } else null
+        }.getOrNull() ?: runCatching {
+            val prefs = XSharedPreferences("com.tlsu.opluscamerapro", "opcamerapro_prefs")
+            prefs.makeWorldReadable()
+            prefs.reload()
+            prefs.getString("config_json", null)?.takeIf { it.isNotBlank() }
+        }.getOrNull() ?: runCatching {
+            val pkg = android.app.AndroidAppHelper.currentPackageName()
+            if (pkg == "com.tlsu.opluscamerapro") {
+                Shell.getShell().newJob().add("cat $CONFIG_FILE").to(
+                    ArrayList<String>(), ArrayList<String>()
+                ).exec().takeIf { it.isSuccess }?.out?.joinToString("\n")?.takeIf { it.isNotBlank() }
+            } else null
+        }.getOrNull()
+
+        if (!jsonStr.isNullOrBlank()) {
+            val config = parseConfig(jsonStr)
+            _configState.update { config }
+            Log.d(TAG, "Config reloaded successfully, AI Composition = ${config.gallerySettings.enableAIComposition}")
         }
     }
 } 

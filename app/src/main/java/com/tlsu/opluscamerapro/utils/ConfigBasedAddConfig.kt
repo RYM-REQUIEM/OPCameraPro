@@ -9,8 +9,10 @@ import com.tlsu.opluscamerapro.utils.DeviceCheck.isV1501
 import com.tlsu.opluscamerapro.utils.DeviceCheck.isV16
 import com.tlsu.opluscamerapro.utils.ParseConfig.addPresetTag
 import com.topjohnwu.superuser.Shell
+import de.robv.android.xposed.XSharedPreferences
 import de.robv.android.xposed.XposedBridge
 import org.json.JSONObject
+import java.io.File
 
 /**
  * 基于配置的AddConfig类
@@ -18,31 +20,18 @@ import org.json.JSONObject
  */
 object ConfigBasedAddConfig {
     private const val TAG = "ConfigBasedAddConfig"
+    private const val MODULE_PKG = "com.tlsu.opluscamerapro"
+    private const val PREFS_NAME = "opcamerapro_prefs"
+    private const val PREFS_KEY_CONFIG = "config_json"
     @SuppressLint("SdCardPath")
     private const val CONFIG_FILE = "/sdcard/Android/OplusCameraPro/config.json"
     
     // 存储配置信息
     var config: AppConfig? = null
     
-    // 初始化标志，避免重复初始化Shell
-    private var isInitialized = false
-    
     init {
         try {
-            if (!isInitialized) {
-                // 只在第一次初始化时设置Shell
-                try {
-                    Shell.enableVerboseLogging = false
-                    Shell.setDefaultBuilder(Shell.Builder.create().setFlags(Shell.FLAG_MOUNT_MASTER))
-                    XposedBridge.log("OPCameraPro: Shell initialized successfully")
-                } catch (e: Exception) {
-                    // 如果Shell已经初始化，会抛出异常，可以忽略这个错误
-                    XposedBridge.log("OPCameraPro: Shell already initialized: ${e.message}")
-                }
-                isInitialized = true
-            }
-
-            // 尝试读取配置文件
+            // 尝试读取配置文件（禁止在宿主进程调用 su）
             loadConfig()
         } catch (e: Exception) {
             XposedBridge.log("OPCameraPro init error: ${e.message}")
@@ -61,52 +50,57 @@ object ConfigBasedAddConfig {
         return config?.vendorTags ?: VendorTagSettings()
     }
 
+    private fun readConfigJsonWithoutSu(): String? {
+        runCatching {
+            val file = File(CONFIG_FILE)
+            if (file.isFile && file.canRead()) {
+                val text = file.readText()
+                if (text.isNotBlank()) return text
+            }
+        }
+        runCatching {
+            val prefs = XSharedPreferences(MODULE_PKG, PREFS_NAME)
+            prefs.makeWorldReadable()
+            prefs.reload()
+            val text = prefs.getString(PREFS_KEY_CONFIG, null)
+            if (!text.isNullOrBlank()) return text
+        }
+        val pkg = runCatching { android.app.AndroidAppHelper.currentPackageName() }.getOrNull()
+        if (pkg == MODULE_PKG) {
+            runCatching {
+                Shell.enableVerboseLogging = false
+                val result = Shell.cmd("cat $CONFIG_FILE").exec()
+                if (result.isSuccess) {
+                    val text = result.out.joinToString("\n")
+                    if (text.isNotBlank()) return text
+                }
+            }
+        }
+        return null
+    }
+
     /**
      * 加载配置文件
      */
     private fun loadConfig() {
         try {
-            // 检查文件是否存在
-            val fileExistsResult = Shell.cmd("[ -f $CONFIG_FILE ] && echo \"true\" || echo \"false\"").exec()
-            val fileExists = fileExistsResult.out.joinToString("").trim() == "true"
-            
-            if (fileExists) {
-                // 使用Shell读取文件
-                    val result = Shell.cmd("cat $CONFIG_FILE").exec()
-                    if (result.isSuccess) {
-                        val jsonStr = result.out.joinToString("\n")
-                        if (jsonStr.isNotBlank()) {
-                            try {
-                                XposedBridge.log(
-                                    "OplusCameraPro: Read config content: ${
-                                        jsonStr.take(
-                                            50
-                                        )
-                                    }..."
-                                )
-                                config = parseConfig(jsonStr)
-                                XposedBridge.log("OPCameraPro: Config loaded successfully")
-                            } catch (e: Exception) {
-                                XposedBridge.log("OPCameraPro: Failed to parse config: ${e.message}")
-                                config = AppConfig() // 解析错误时使用默认配置
-                            }
-                        } else {
-                            XposedBridge.log("OPCameraPro: Empty config file, using defaults")
-                            config = AppConfig()
-                        }
-                    } else {
-                        XposedBridge.log("OPCameraPro: Failed to read config file: ${result.out}")
-                        config = AppConfig()
-                    }
-
+            val jsonStr = readConfigJsonWithoutSu()
+            if (!jsonStr.isNullOrBlank()) {
+                try {
+                    XposedBridge.log("OPCameraPro: Read config content: ${jsonStr.take(50)}...")
+                    config = parseConfig(jsonStr)
+                    XposedBridge.log("OPCameraPro: Config loaded successfully")
+                } catch (e: Exception) {
+                    XposedBridge.log("OPCameraPro: Failed to parse config: ${e.message}")
+                    config = AppConfig()
+                }
             } else {
-                XposedBridge.log("OPCameraPro: Config file not found, using defaults")
-                config = AppConfig() // 文件不存在时使用默认配置
+                XposedBridge.log("OPCameraPro: Config file not accessible or empty, using defaults")
+                config = AppConfig()
             }
         } catch (e: Exception) {
             XposedBridge.log("OPCameraPro: Error in loadConfig: ${e.message}")
-            e.printStackTrace()
-            config = AppConfig() // 出错时使用默认配置
+            config = AppConfig()
         }
     }
     

@@ -151,6 +151,7 @@ class MainViewModel : ViewModel() {
         return try {
             execWithResult("killall com.oplus.camera")
             execWithResult("killall com.coloros.gallery3d")
+            execWithResult("killall com.oneplus.gallery")
             true
         } catch (e: Exception) {
             android.util.Log.e("MainViewModel", "Failed to restart camera app: ${e.message}")

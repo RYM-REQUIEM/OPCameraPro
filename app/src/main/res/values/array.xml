@@ -3,5 +3,6 @@
     <string-array name="xposed_scope">
         <item>com.oplus.camera</item>
         <item>com.coloros.gallery3d</item>
+        <item>com.oneplus.gallery</item>
     </string-array>
 </resources>

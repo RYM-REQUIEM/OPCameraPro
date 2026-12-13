@@ -136,11 +136,11 @@ object DrawableRedirect : BaseHook() {
 }
 
 object DrawableRedirectHookManager : BaseHook() {
-    private const val TARGET_PACKAGE = "com.coloros.gallery3d"
+    private val TARGET_PACKAGES = setOf("com.coloros.gallery3d", "com.oneplus.gallery")
     override fun init() {}
 
     fun handleInitPackageResources(resparam: XC_InitPackageResources.InitPackageResourcesParam) {
-        if (resparam.packageName == TARGET_PACKAGE) {
+        if (resparam.packageName in TARGET_PACKAGES) {
             DrawableRedirect.initResourceHook(resparam)
         }
     }

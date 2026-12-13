@@ -7,10 +7,14 @@ class App : Application() {
     companion object {
         private const val PREFS_NAME = "app_prefs"
         private const val KEY_IS_ASSET = "is_asset"
+        @Volatile
+        var instance: App? = null
+            private set
     }
 
     override fun onCreate() {
         super.onCreate()
+        instance = this
 
 //        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 //

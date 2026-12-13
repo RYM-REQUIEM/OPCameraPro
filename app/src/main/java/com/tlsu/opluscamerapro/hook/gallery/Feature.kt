@@ -45,16 +45,33 @@ object FeatureHook : BaseHook() {
                         }
                     }
                 }
-            }.single()
+            }.singleOrNull()
+            if (className == null) {
+                XposedBridge.log("OPCameraPro: ConfigAbilityWrapper class not found in Gallery")
+                return
+            }
 
-            
-            loadClass(className.name)
+            val targetClass = loadClass(className.name)
+            val targetMethod = targetClass
                 .methodFinder()
                 .filterByParamCount(4)
                 .filterByParamTypes(String::class.java, Boolean::class.java, Boolean::class.java, Int::class.java)
                 .filterStatic()
                 .filterByReturnType(Boolean::class.java)
-                .single()
+                .firstOrNull()
+                ?: targetClass
+                    .methodFinder()
+                    .filterByParamCount(3)
+                    .filterByParamTypes(String::class.java, Boolean::class.java, Boolean::class.java)
+                    .filterStatic()
+                    .filterByReturnType(Boolean::class.java)
+                    .firstOrNull()
+            if (targetMethod == null) {
+                XposedBridge.log("OPCameraPro: ConfigAbilityWrapper boolean lookup method not found in ${className.name}")
+                return
+            }
+            XposedBridge.log("OPCameraPro: Hook Feature method ${className.name}.${targetMethod.name}")
+            targetMethod
                 .createHook {
                     before {
                         if (it.args[0] == "feature_is_support_ai_composition") {
@@ -217,7 +234,7 @@ object GalleryHook : BaseHook() {
     }
     
     fun handleLoadPackage(lpparam: XC_LoadPackage.LoadPackageParam) {
-        if (lpparam.packageName == "com.coloros.gallery3d") {
+        if (lpparam.packageName == "com.coloros.gallery3d" || lpparam.packageName == "com.oneplus.gallery") {
             FeatureHook.setLoadPackageParam(lpparam)
             init()
         }

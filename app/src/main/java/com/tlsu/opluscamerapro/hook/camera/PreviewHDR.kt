@@ -38,7 +38,10 @@ object PreviewHDR : BaseHook() {
                         }
                     }
                 }
-            }.single()
+            }.singleOrNull() ?: run {
+                XposedBridge.log("$logTag: PreviewHDR target class not found")
+                return
+            }
 
             val TARGET_CLASS = previewHDRClass.name
             XposedBridge.log("$logTag: Initializing hook for $TARGET_CLASS.$TARGET_METHOD in ${currentLpparam.packageName}")

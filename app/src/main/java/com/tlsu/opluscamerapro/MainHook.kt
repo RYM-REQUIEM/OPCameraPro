@@ -29,7 +29,8 @@ private const val TAG = "OplusCameraPro"
 
 private val PACKAGE_NAME_HOOKED = setOf(
     "com.oplus.camera",
-    "com.coloros.gallery3d"
+    "com.coloros.gallery3d",
+    "com.oneplus.gallery"
 )
 
 class MainHook : IXposedHookLoadPackage, IXposedHookZygoteInit, IXposedHookInitPackageResources {
@@ -61,11 +62,10 @@ class MainHook : IXposedHookLoadPackage, IXposedHookZygoteInit, IXposedHookInitP
                     PreviewHDRHook.handleLoadPackage(lpparam)
                     DeviceNameHook.handleLoadPackage(lpparam)
                 }
-                "com.coloros.gallery3d" -> {
+                "com.coloros.gallery3d", "com.oneplus.gallery" -> {
                     GalleryHook.handleLoadPackage(lpparam)
                     HasselbladWatermarkHook.handleLoadPackage(lpparam)
                     GRFilterHook.handleLoadPackage(lpparam)
-                    initHooks(FilterGroup)
                 }
             }
         }

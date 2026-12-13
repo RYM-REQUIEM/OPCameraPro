@@ -122,26 +122,31 @@ object DefaultConfigManager {
         }
         
         try {
-            val result = Shell.cmd("cat $DEFAULT_CONFIG_FILE").exec()
-            if (result.isSuccess) {
-                val jsonStr = result.out.joinToString("\n")
-                if (jsonStr.isNotBlank()) {
-                    val json = JSONObject(jsonStr)
-                    val vendorTagsObj = json.optJSONObject("vendorTags") ?: JSONObject()
-                    
-                    val vendorTags = mutableMapOf<String, DefaultTagInfo>()
-                    for (key in vendorTagsObj.keys()) {
-                        val tagObj = vendorTagsObj.getJSONObject(key)
-                        vendorTags[key] = DefaultTagInfo(
-                            vendorTag = tagObj.getString("vendorTag"),
-                            type = tagObj.getString("type"),
-                            value = tagObj.getString("value"),
-                            isEnabled = tagObj.getBoolean("isEnabled")
-                        )
-                    }
-                    
-                    return DefaultValueConfig(vendorTags).also { cachedConfig = it }
+            val file = File(DEFAULT_CONFIG_FILE)
+            val jsonStr = when {
+                file.isFile && file.canRead() -> file.readText()
+                runCatching { android.app.AndroidAppHelper.currentPackageName() }.getOrNull() == "com.tlsu.opluscamerapro" -> {
+                    val result = Shell.cmd("cat $DEFAULT_CONFIG_FILE").exec()
+                    if (result.isSuccess) result.out.joinToString("\n") else ""
                 }
+                else -> ""
+            }
+            if (jsonStr.isNotBlank()) {
+                val json = JSONObject(jsonStr)
+                val vendorTagsObj = json.optJSONObject("vendorTags") ?: JSONObject()
+
+                val vendorTags = mutableMapOf<String, DefaultTagInfo>()
+                for (key in vendorTagsObj.keys()) {
+                    val tagObj = vendorTagsObj.getJSONObject(key)
+                    vendorTags[key] = DefaultTagInfo(
+                        vendorTag = tagObj.getString("vendorTag"),
+                        type = tagObj.getString("type"),
+                        value = tagObj.getString("value"),
+                        isEnabled = tagObj.getBoolean("isEnabled")
+                    )
+                }
+
+                return DefaultValueConfig(vendorTags).also { cachedConfig = it }
             }
         } catch (e: Exception) {
             XposedBridge.log("$TAG: Error loading default config: ${e.message}")
@@ -259,13 +264,9 @@ object DefaultConfigManager {
      */
     private fun saveOriginConfig(originalJson: String) {
         try {
-            // 创建目录
-            Shell.cmd("mkdir -p /sdcard/Android/OplusCameraPro").exec()
-            
-            // 写入文件
             val file = File(ORIGIN_CONFIG_FILE)
+            file.parentFile?.mkdirs()
             file.writeText(originalJson)
-            
             XposedBridge.log("$TAG: Original config saved successfully")
         } catch (e: Exception) {
             XposedBridge.log("$TAG: Error saving original config: ${e.message}")
@@ -274,16 +275,11 @@ object DefaultConfigManager {
 
     fun saveOriginOtherConfig(originalJsonName: String, originalJson: String) {
         try {
-            // 创建目录
-            Shell.cmd("mkdir -p /sdcard/Android/OplusCameraPro").exec()
-
             val targetDir = File(ORIGIN_CONFIG_PATH)
+            targetDir.mkdirs()
             val fileName = File(originalJsonName).name
-
-            // 写入文件
             val file = File(targetDir, fileName)
             file.writeText(originalJson)
-
             XposedBridge.log("$TAG: Original config saved successfully")
         } catch (e: Exception) {
             XposedBridge.log("$TAG: Error saving original config: ${e.message}")
@@ -291,17 +287,13 @@ object DefaultConfigManager {
     }
 
     /**
-     * 保存原始配置文件
+     * 保存修改后的配置文件
      */
     fun saveModifyConfig(modifyJson: String) {
         try {
-            // 创建目录
-            Shell.cmd("mkdir -p /sdcard/Android/OplusCameraPro").exec()
-
-            // 写入文件
             val file = File(MODIFY_CONFIG_FILE)
+            file.parentFile?.mkdirs()
             file.writeText(modifyJson)
-
             XposedBridge.log("$TAG: Modified config saved successfully")
         } catch (e: Exception) {
             XposedBridge.log("$TAG: Error saving modified config: ${e.message}")

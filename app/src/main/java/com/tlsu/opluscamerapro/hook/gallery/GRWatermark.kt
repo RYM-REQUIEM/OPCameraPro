@@ -90,17 +90,22 @@ object GRWatermark : BaseHook() {
                     hookCallback
                 )
 
-                loadClass("com.oplus.gallery.framework.abilities.watermark.masterstyle.WatermarkMasterStyle\$Companion")
-                    .methodFinder().filterByName("isRealmeGRFrame").single().createHook {
-                        before { param ->
-                            configName = param.args[0] as String
-                        }
-                        after {
-                            if (configName.contains("personalize_retroCamera_")) {
-                                returnConstant(true)
+                val grClass = runCatching {
+                    loadClass("com.oplus.gallery.framework.abilities.watermark.masterstyle.WatermarkMasterStyle\$Companion")
+                }.getOrNull()
+                val grMethod = grClass?.methodFinder()?.filterByName("isRealmeGRFrame")?.firstOrNull()
+                if (grMethod != null) {
+                    grMethod.createHook {
+                        after { param ->
+                            val arg = param.args.firstOrNull() as? String ?: return@after
+                            if (arg.contains("personalize_retroCamera_")) {
+                                param.result = true
                             }
                         }
                     }
+                } else {
+                    XposedBridge.log("OPCameraPro[GRFilter]: WatermarkMasterStyle\$Companion.isRealmeGRFrame not found on this Gallery version")
+                }
                 XposedBridge.log("OPCameraPro[GRFilter]: Successfully hooked AssetManager.open methods.")
 
             } catch (e: Throwable) {
@@ -117,7 +122,7 @@ object GRFilterHook : BaseHook() {
     }
 
     fun handleLoadPackage(lpparam: XC_LoadPackage.LoadPackageParam) {
-        if (lpparam.packageName == "com.coloros.gallery3d") {
+        if (lpparam.packageName == "com.coloros.gallery3d" || lpparam.packageName == "com.oneplus.gallery") {
             GRWatermark.setLoadPackageParam(lpparam)
             init()
         }

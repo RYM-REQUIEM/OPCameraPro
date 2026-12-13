@@ -94,11 +94,24 @@ object DeviceCheck {
     }
 
     fun isV15(): Boolean {
-        return (getProp("ro.oplus.theme.version") >= "15000")
+        return getThemeVersionCode() >= 15000 || getOplusRomMajorVersion() >= 15
     }
 
     fun isV16(): Boolean {
-        return (getProp("ro.oplus.theme.version") >= "16000")
+        return getThemeVersionCode() >= 16000 || getOplusRomMajorVersion() >= 16
+    }
+
+    fun isV17(): Boolean {
+        return getThemeVersionCode() >= 17000 || getOplusRomMajorVersion() >= 17
+    }
+
+    private fun getThemeVersionCode(): Int {
+        return getProp("ro.oplus.theme.version").trim().toIntOrNull() ?: 0
+    }
+
+    private fun getOplusRomMajorVersion(): Int {
+        val match = "V(\\d+)".toRegex().find(getOplusRomVersion()) ?: return 0
+        return match.groupValues[1].toIntOrNull() ?: 0
     }
 
     fun getDeviceModel(): String {
@@ -110,7 +123,20 @@ object DeviceCheck {
     }
 
     fun isNewCameraVer(ver: Int): Boolean {
-        val opCameraVersion = exec("dumpsys package com.oplus.camera 2>/dev/null | awk '/codePath=\\/data\\/app/{p=1} p && /versionName/{print; exit}' | cut -d'=' -f2")
+        val pmVersion = runCatching {
+            val app = android.app.AndroidAppHelper.currentApplication()
+            app?.packageManager?.getPackageInfo("com.oplus.camera", 0)?.versionName
+        }.getOrNull()
+        val opCameraVersion = if (!pmVersion.isNullOrEmpty()) {
+            pmVersion
+        } else {
+            val pkg = runCatching { android.app.AndroidAppHelper.currentPackageName() }.getOrNull()
+            if (pkg == null || pkg == "com.tlsu.opluscamerapro") {
+                exec("dumpsys package com.oplus.camera 2>/dev/null | awk '/codePath=\\/data\\/app/{p=1} p && /versionName/{print; exit}' | cut -d'=' -f2")
+            } else {
+                ""
+            }
+        }
         if (opCameraVersion.isNullOrEmpty()) {
             return false
         }
