@@ -33,10 +33,9 @@ object DrawableRedirect : BaseHook() {
     private const val LAND_SUFFIX = "_land"
     private const val LAND_SUFFIX2 = "land_"
     private val SKETCH_INDICES = 1..5 // Numbers 1 to 5
-    // 获取配置
-    val vendorTags = ConfigBasedAddConfig.getVendorTagSettings()
 
     fun initResourceHook(resparam: XC_InitPackageResources.InitPackageResourcesParam) {
+        val vendorTags = ConfigBasedAddConfig.getVendorTagSettings()
         if (isV16() && vendorTags.enableGRWatermark) {
             XposedBridge.log("$logTag: Initializing resource hook for package ${resparam.packageName}")
 

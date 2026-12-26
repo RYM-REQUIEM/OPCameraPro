@@ -14,7 +14,8 @@ object DeviceName: BaseHook() {
         // 获取配置
         val vendorTags = ConfigBasedAddConfig.getVendorTagSettings()
 
-        if (vendorTags.enableCustomWatermarkName) {
+        if (vendorTags.enableCustomWatermarkName && vendorTags.deviceName.isNotBlank()) {
+            val customName = vendorTags.deviceName
             try {
                 val bridge = dexKitBridge
                 val systemProp =
@@ -24,19 +25,35 @@ object DeviceName: BaseHook() {
                         }
                     }.singleOrNull()
 
-
-                XposedBridge.log("OPCameraPro: find systemProp Method: ${systemProp}")
+                XposedBridge.log("OPCameraPro: find systemProp Method: $systemProp")
                 systemProp?.getMethodInstance(safeClassLoader)?.createHook {
                     before { param ->
-                        if (param.args[0] == "ro.vendor.oplus.market.name") {
-                            param.result = vendorTags.deviceName
-                        }
-                        if (param.args[0] == "ro.vendor.oplus.market.enname") {
-                            param.result = vendorTags.deviceName
+                        val key = param.args.firstOrNull() as? String ?: return@before
+                        if (key == "ro.vendor.oplus.market.name" ||
+                            key == "ro.vendor.oplus.market.enname" ||
+                            key == "ro.vendor.oplus.market.watermark"
+                        ) {
+                            param.result = customName
                         }
                     }
                 }
 
+                // 同时覆盖相机主 UI 水印预览的机型读取器 (e.g. pa.r3.e() / bu.e.b())
+                val marketNameGetters = bridge.findMethod {
+                    matcher {
+                        usingStrings("ro.vendor.oplus.market.enname", "ro.vendor.oplus.market.name")
+                        returnType = "java.lang.String"
+                        paramCount = 0
+                    }
+                }
+                marketNameGetters.forEach { m ->
+                    runCatching {
+                        m.getMethodInstance(safeClassLoader).createHook {
+                            returnConstant(customName)
+                        }
+                        XposedBridge.log("OPCameraPro: hooked marketName getter ${m.className}.${m.name}")
+                    }
+                }
             } catch (e: Throwable) {
                 XposedBridge.log("OPCameraPro: find Method error! ${e.message}")
                 e.printStackTrace()

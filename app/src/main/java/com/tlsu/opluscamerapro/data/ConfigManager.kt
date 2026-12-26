@@ -90,7 +90,7 @@ object ConfigManager {
                             App.instance?.getSharedPreferences("opcamerapro_prefs", Context.MODE_WORLD_READABLE)
                                 ?.edit()
                                 ?.putString("config_json", jsonStr)
-                                ?.apply()
+                                ?.commit()
                         }
                     } else {
 
@@ -371,7 +371,7 @@ object ConfigManager {
                 App.instance?.getSharedPreferences("opcamerapro_prefs", Context.MODE_WORLD_READABLE)
                     ?.edit()
                     ?.putString("config_json", jsonStr)
-                    ?.apply()
+                    ?.commit()
             }
 
             if (Shell.getShell().isRoot) {
@@ -477,15 +477,15 @@ object ConfigManager {
     // 重新加载配置（在宿主进程中禁止调用 su）
     fun reloadConfig() {
         val jsonStr = runCatching {
-            val file = File(CONFIG_FILE)
-            if (file.isFile && file.canRead()) {
-                file.readText().takeIf { it.isNotBlank() }
-            } else null
-        }.getOrNull() ?: runCatching {
             val prefs = XSharedPreferences("com.tlsu.opluscamerapro", "opcamerapro_prefs")
             prefs.makeWorldReadable()
             prefs.reload()
             prefs.getString("config_json", null)?.takeIf { it.isNotBlank() }
+        }.getOrNull() ?: runCatching {
+            val file = File(CONFIG_FILE)
+            if (file.isFile && file.canRead()) {
+                file.readText().takeIf { it.isNotBlank() }
+            } else null
         }.getOrNull() ?: runCatching {
             val pkg = android.app.AndroidAppHelper.currentPackageName()
             if (pkg == "com.tlsu.opluscamerapro") {

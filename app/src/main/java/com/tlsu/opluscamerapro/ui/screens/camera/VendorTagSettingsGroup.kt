@@ -88,10 +88,10 @@ fun VendorTagSettingsGroup(
     if (showBitrateDialog) {
         AlertDialog(
             onDismissRequest = { showBitrateDialog = false },
-            title = { Text("设置实况视频码率") },
+            title = { Text(stringResource(R.string.dialog_bitrate_title)) },
             text = {
                 Column {
-                    Text("请输入实况视频的码率值（Mbps）：")
+                    Text(stringResource(R.string.dialog_bitrate_prompt))
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
                         value = bitrateValue,
@@ -101,17 +101,17 @@ fun VendorTagSettingsGroup(
                             bitrateError = try {
                                 val value = it.toInt()
                                 if (value < 1) {
-                                    "码率不能小于1Mbps"
+                                    context.getString(R.string.dialog_bitrate_min_error)
                                 } else {
                                     null
                                 }
                             } catch (e: NumberFormatException) {
-                                "请输入有效的数字"
+                                context.getString(R.string.dialog_invalid_number)
                             }
                         },
                         isError = bitrateError != null,
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("码率 (Mbps)") },
+                        label = { Text(stringResource(R.string.dialog_bitrate_label)) },
                         singleLine = true
                     )
                     if (bitrateError != null) {
@@ -123,11 +123,11 @@ fun VendorTagSettingsGroup(
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        "当前值: ${vendorTagSettings.livePhotoBitrate}Mbps",
+                        stringResource(R.string.dialog_bitrate_current, vendorTagSettings.livePhotoBitrate),
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Text(
-                        "提示: 更高的码率意味着更高的视频质量，但会占用更多存储空间",
+                        stringResource(R.string.dialog_bitrate_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -143,7 +143,7 @@ fun VendorTagSettingsGroup(
                             }
                             showBitrateDialog = false
                         } catch (e: NumberFormatException) {
-                            bitrateError = "请输入有效的数字"
+                            bitrateError = context.getString(R.string.dialog_invalid_number)
                         }
                     },
                     enabled = bitrateError == null
@@ -163,10 +163,10 @@ fun VendorTagSettingsGroup(
     if (showDurationDialog) {
         AlertDialog(
             onDismissRequest = { showDurationDialog = false },
-            title = { Text("设置实况照片时长") },
+            title = { Text(stringResource(R.string.dialog_duration_title)) },
             text = {
                 Column {
-                    Text("请输入实况照片的时长设置（毫秒）：")
+                    Text(stringResource(R.string.dialog_duration_prompt))
                     Spacer(modifier = Modifier.height(8.dp))
                     
                     // 最大时长输入框
@@ -178,19 +178,19 @@ fun VendorTagSettingsGroup(
                             maxDurationError = try {
                                 val value = it.toInt()
                                 if (value < 1) {
-                                    "最大时长不能小于1毫秒"
+                                    context.getString(R.string.dialog_duration_max_min_error)
                                 } else if (value > 100000) {
-                                    "最大时长不能大于100000毫秒"
+                                    context.getString(R.string.dialog_duration_max_limit_error)
                                 } else {
                                     null
                                 }
                             } catch (e: NumberFormatException) {
-                                "请输入有效的数字"
+                                context.getString(R.string.dialog_invalid_number)
                             }
                         },
                         isError = maxDurationError != null,
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("最大时长 (毫秒)") },
+                        label = { Text(stringResource(R.string.dialog_duration_max_label)) },
                         singleLine = true
                     )
                     if (maxDurationError != null) {
@@ -212,19 +212,19 @@ fun VendorTagSettingsGroup(
                             minDurationError = try {
                                 val value = it.toInt()
                                 if (value < 100) {
-                                    "最小时长不能小于100毫秒"
+                                    context.getString(R.string.dialog_duration_min_min_error)
                                 } else if (value > 1000) {
-                                    "最小时长不能大于1000毫秒"
+                                    context.getString(R.string.dialog_duration_min_limit_error)
                                 } else {
                                     null
                                 }
                             } catch (e: NumberFormatException) {
-                                "请输入有效的数字"
+                                context.getString(R.string.dialog_invalid_number)
                             }
                         },
                         isError = minDurationError != null,
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("最小时长 (毫秒)") },
+                        label = { Text(stringResource(R.string.dialog_duration_min_label)) },
                         singleLine = true
                     )
                     if (minDurationError != null) {
@@ -237,11 +237,15 @@ fun VendorTagSettingsGroup(
                     
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        "当前值: 最大${vendorTagSettings.livePhotoMaxDuration}毫秒，最小${vendorTagSettings.livePhotoMinDuration}毫秒",
+                        stringResource(
+                            R.string.dialog_duration_current,
+                            vendorTagSettings.livePhotoMaxDuration,
+                            vendorTagSettings.livePhotoMinDuration
+                        ),
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Text(
-                        "提示: 调整实况照片的视频时长，影响回放时间和文件大小",
+                        stringResource(R.string.dialog_duration_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -256,7 +260,7 @@ fun VendorTagSettingsGroup(
                             
                             // 检查最大值大于最小值
                             if (newMaxDuration <= newMinDuration) {
-                                maxDurationError = "最大值必须大于最小值"
+                                maxDurationError = context.getString(R.string.dialog_duration_order_error)
                                 return@Button
                             }
                             
@@ -270,8 +274,8 @@ fun VendorTagSettingsGroup(
                             }
                             showDurationDialog = false
                         } catch (e: NumberFormatException) {
-                            maxDurationError = "请输入有效的数字"
-                            minDurationError = "请输入有效的数字"
+                            maxDurationError = context.getString(R.string.dialog_invalid_number)
+                            minDurationError = context.getString(R.string.dialog_invalid_number)
                         }
                     },
                     enabled = maxDurationError == null && minDurationError == null
@@ -291,10 +295,10 @@ fun VendorTagSettingsGroup(
     if (showAiHdZoomDialog) {
         AlertDialog(
             onDismissRequest = { showAiHdZoomDialog = false },
-            title = { Text("设置AI超清望远算法介入倍率") },
+            title = { Text(stringResource(R.string.dialog_ai_hd_title)) },
             text = {
                 Column {
-                    Text("请输入AI超清望远算法介入倍率值：")
+                    Text(stringResource(R.string.dialog_ai_hd_prompt))
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
                         value = aiHdZoomValue,
@@ -304,19 +308,19 @@ fun VendorTagSettingsGroup(
                             aiHdZoomError = try {
                                 val value = it.toInt()
                                 if (value < 3) {
-                                    "倍率不能小于3"
+                                    context.getString(R.string.dialog_zoom_min_error)
                                 } else if (value > 120) {
-                                    "倍率不能大于120"
+                                    context.getString(R.string.dialog_zoom_max_error)
                                 } else {
                                     null
                                 }
                             } catch (e: NumberFormatException) {
-                                "请输入有效的数字"
+                                context.getString(R.string.dialog_invalid_number)
                             }
                         },
                         isError = aiHdZoomError != null,
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("倍率") },
+                        label = { Text(stringResource(R.string.dialog_zoom_label)) },
                         singleLine = true
                     )
                     if (aiHdZoomError != null) {
@@ -328,11 +332,11 @@ fun VendorTagSettingsGroup(
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        "当前值: ${vendorTagSettings.aiHdZoomValue}倍",
+                        stringResource(R.string.dialog_zoom_current, vendorTagSettings.aiHdZoomValue),
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Text(
-                        "提示: 该值表示AI超清望远算法在多少倍率下开始介入，建议值为60",
+                        stringResource(R.string.dialog_ai_hd_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -348,7 +352,7 @@ fun VendorTagSettingsGroup(
                             }
                             showAiHdZoomDialog = false
                         } catch (e: NumberFormatException) {
-                            aiHdZoomError = "请输入有效的数字"
+                            aiHdZoomError = context.getString(R.string.dialog_invalid_number)
                         }
                     },
                     enabled = aiHdZoomError == null
@@ -368,10 +372,10 @@ fun VendorTagSettingsGroup(
     if (showTeleSdsrZoomDialog) {
         AlertDialog(
             onDismissRequest = { showTeleSdsrZoomDialog = false },
-            title = { Text("设置超清长焦算法介入倍率") },
+            title = { Text(stringResource(R.string.dialog_tele_sdsr_title)) },
             text = {
                 Column {
-                    Text("请输入超清长焦算法介入倍率值：")
+                    Text(stringResource(R.string.dialog_tele_sdsr_prompt))
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
                         value = teleSdsrZoomValue,
@@ -381,19 +385,19 @@ fun VendorTagSettingsGroup(
                             teleSdsrZoomError = try {
                                 val value = it.toInt()
                                 if (value < 3) {
-                                    "倍率不能小于3"
+                                    context.getString(R.string.dialog_zoom_min_error)
                                 } else if (value > 120) {
-                                    "倍率不能大于120"
+                                    context.getString(R.string.dialog_zoom_max_error)
                                 } else {
                                     null
                                 }
                             } catch (e: NumberFormatException) {
-                                "请输入有效的数字"
+                                context.getString(R.string.dialog_invalid_number)
                             }
                         },
                         isError = teleSdsrZoomError != null,
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("倍率") },
+                        label = { Text(stringResource(R.string.dialog_zoom_label)) },
                         singleLine = true
                     )
                     if (teleSdsrZoomError != null) {
@@ -405,11 +409,11 @@ fun VendorTagSettingsGroup(
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        "当前值: ${vendorTagSettings.teleSdsrZoomValue}倍",
+                        stringResource(R.string.dialog_zoom_current, vendorTagSettings.teleSdsrZoomValue),
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Text(
-                        "提示: 该值表示超清长焦算法在多少倍率下开始介入，建议值为20",
+                        stringResource(R.string.dialog_tele_sdsr_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -425,7 +429,7 @@ fun VendorTagSettingsGroup(
                             }
                             showTeleSdsrZoomDialog = false
                         } catch (e: NumberFormatException) {
-                            teleSdsrZoomError = "请输入有效的数字"
+                            teleSdsrZoomError = context.getString(R.string.dialog_invalid_number)
                         }
                     },
                     enabled = teleSdsrZoomError == null
@@ -453,11 +457,11 @@ fun VendorTagSettingsGroup(
                         value = deviceName,
                         onValueChange = {
                             deviceName = it
-                            teleSdsrZoomError = it
+                            deviceNameError = null
                         },
                         isError = deviceNameError != null,
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Any String") },
+                        label = { Text(stringResource(R.string.dialog_device_name_label)) },
                         singleLine = true
                     )
                     if (deviceNameError != null) {
@@ -479,17 +483,17 @@ fun VendorTagSettingsGroup(
                                 onDeviceNameChanged(newDeviceName)
                             }
                             showWatermarkDeviceNameDialog = false
-                        } catch (e: NumberFormatException) {
-                            deviceNameError = "请输入有效的文本"
+                        } catch (e: Exception) {
+                            deviceNameError = context.getString(R.string.dialog_device_name_invalid)
                         }
                     },
-                    enabled = bitrateError == null
+                    enabled = deviceNameError == null
                 ) {
                     Text(stringResource(R.string.confirm))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showBitrateDialog = false }) {
+                TextButton(onClick = { showWatermarkDeviceNameDialog = false }) {
                     Text(stringResource(R.string.cancel))
                 }
             }
@@ -560,7 +564,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enable25MP"),
                 onCheckedChange = { onSettingChanged("enable25MP", it) },
                 visible = !isDefaultValueEnableFunction("enable25MP"),
-                enabled = !isNullDefaultValueEnableFunction( "enable25MP")
+                enabled = true
             )
 
 //            SettingsSwitchItem(
@@ -579,7 +583,7 @@ fun VendorTagSettingsGroup(
                     defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableGRWatermark"),
                     onCheckedChange = { onSettingChanged("enableGRWatermark", it) },
                     visible = !isDefaultValueEnableFunction("enableGRWatermark"),
-                    enabled = !isNullDefaultValueEnableFunction( "enableGRWatermark")
+                    enabled = true
                 )
                 SettingsSwitchItem(
                     title = stringResource(R.string.camera_setiings_lumo_title),
@@ -588,7 +592,7 @@ fun VendorTagSettingsGroup(
                     defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableLUMO"),
                     onCheckedChange = { onSettingChanged("enableLUMO", it) },
                     visible = !isDefaultValueEnableFunction("enableLUMO"),
-                    enabled = !isNullDefaultValueEnableFunction( "enableLUMO")
+                    enabled = true
                 )
             }
 
@@ -599,7 +603,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableNewBeautyMenu"),
                 onCheckedChange = { onSettingChanged("enableNewBeautyMenu", it) },
                 visible = !isDefaultValueEnableFunction("enableNewBeautyMenu"),
-                enabled = !isNullDefaultValueEnableFunction( "enableNewBeautyMenu")
+                enabled = true
             )
 
 //            SettingsSwitchItem(
@@ -617,7 +621,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableQuickLaunch"),
                 onCheckedChange = { onSettingChanged("enableQuickLaunch", it) },
                 visible = !isDefaultValueEnableFunction("enableQuickLaunch"),
-                enabled = !isNullDefaultValueEnableFunction( "enableQuickLaunch")
+                enabled = true
             )
 
             SettingsSwitchItem(
@@ -627,7 +631,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableFrontCameraZoom"),
                 onCheckedChange = { onSettingChanged("enableFrontCameraZoom", it) },
                 visible = !isDefaultValueEnableFunction("enableFrontCameraZoom"),
-                enabled = !isNullDefaultValueEnableFunction( "enableFrontCameraZoom")
+                enabled = true
             )
             
             SettingsSwitchItem(
@@ -637,7 +641,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableGlobalEv"),
                 onCheckedChange = { onSettingChanged("enableGlobalEv", it) },
                 visible = !isDefaultValueEnableFunction("enableGlobalEv"),
-                enabled = !isNullDefaultValueEnableFunction( "enableGlobalEv")
+                enabled = true
             )
 
             SettingsSwitchItem(
@@ -647,7 +651,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableSwitchLensFocalLength"),
                 onCheckedChange = { onSettingChanged("enableSwitchLensFocalLength", it) },
                 visible = !isDefaultValueEnableFunction("enableSwitchLensFocalLength"),
-                enabled = !isNullDefaultValueEnableFunction( "enableSwitchLensFocalLength")
+                enabled = true
             )
 
             SettingsSwitchItem(
@@ -657,7 +661,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableMotionCapture"),
                 onCheckedChange = { onSettingChanged("enableMotionCapture", it) },
                 visible = !isDefaultValueEnableFunction("enableMotionCapture"),
-                enabled = !isNullDefaultValueEnableFunction( "enableMotionCapture")
+                enabled = true
             )
 
             SettingsSwitchItem(
@@ -667,7 +671,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableMultiFrameBurstShot"),
                 onCheckedChange = { onSettingChanged("enableMultiFrameBurstShot", it) },
                 visible = !isDefaultValueEnableFunction("enableMultiFrameBurstShot"),
-                enabled = !isNullDefaultValueEnableFunction( "enableMultiFrameBurstShot")
+                enabled = true
             )
 
             SettingsSwitchItem(
@@ -677,12 +681,16 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enable10bitPhoto"),
                 onCheckedChange = { onSettingChanged("enable10bitPhoto", it) },
                 visible = !isDefaultValueEnableFunction("enable10bitPhoto"),
-                enabled = !isNullDefaultValueEnableFunction( "enable10bitPhoto")
+                enabled = true
             )
 
             SettingsSwitchItem(
                 title = stringResource(R.string.camera_settings_ai_hd_switch_title),
-                description = "${stringResource(R.string.camera_settings_ai_hd_switch_desc)} (当前介入倍率: ${vendorTagSettings.aiHdZoomValue}倍)",
+                description = stringResource(
+                    R.string.desc_current_zoom_threshold,
+                    stringResource(R.string.camera_settings_ai_hd_switch_desc),
+                    vendorTagSettings.aiHdZoomValue
+                ),
                 checked = vendorTagSettings.enableAiHdSwitch,
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableAiHdSwitch"),
                 onCheckedChange = { newState -> 
@@ -698,7 +706,11 @@ fun VendorTagSettingsGroup(
 
             SettingsSwitchItem(
                 title = stringResource(R.string.camera_settings_tele_sdsr_title),
-                description = "${stringResource(R.string.camera_settings_tele_sdsr_desc)} (当前介入倍率: ${vendorTagSettings.teleSdsrZoomValue}倍)",
+                description = stringResource(
+                    R.string.desc_current_zoom_threshold,
+                    stringResource(R.string.camera_settings_tele_sdsr_desc),
+                    vendorTagSettings.teleSdsrZoomValue
+                ),
                 checked = vendorTagSettings.enableTeleSdsr,
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableTeleSdsr"),
                 onCheckedChange = { newState -> 
@@ -720,10 +732,10 @@ fun VendorTagSettingsGroup(
                 title = stringResource(R.string.camera_settings_master_mode_title),
                 description = stringResource(R.string.camera_settings_master_mode_desc),
                 checked = vendorTagSettings.enableMasterMode,
-                defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableStyleEffect"),
+                defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableMasterMode"),
                 onCheckedChange = { onSettingChanged("enableMasterMode", it) },
-                visible = !isDefaultValueEnableFunction("enableStyleEffect"),
-                enabled = !isNullDefaultValueEnableFunction( "enableStyleEffect")
+                visible = !isDefaultValueEnableFunction("enableMasterMode"),
+                enabled = true
             )
 
             SettingsSwitchItem(
@@ -733,7 +745,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableMasterRawMax"),
                 onCheckedChange = { onSettingChanged("enableMasterRawMax", it) },
                 visible = !isDefaultValueEnableFunction("enableMasterRawMax"),
-                enabled = !isNullDefaultValueEnableFunction( "enableMasterRawMax")
+                enabled = true
             )
 
 
@@ -753,7 +765,7 @@ fun VendorTagSettingsGroup(
                     defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableStyleEffect"),
                     onCheckedChange = { onSettingChanged("enableStyleEffect", it) },
                     visible = !isDefaultValueEnableFunction("enableStyleEffect"),
-                    enabled = !isNullDefaultValueEnableFunction( "enableStyleEffect")
+                    enabled = true
                 )
 
             SettingsSwitchItem(
@@ -770,7 +782,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableSoftLightProMode"),
                 onCheckedChange = { onSettingChanged("enableSoftLightProMode", it) },
                 visible = !isDefaultValueEnableFunction("enableSoftLightProMode"),
-                enabled = !isNullDefaultValueEnableFunction( "enableSoftLightProMode")
+                enabled = true
             )
 
             SettingsSwitchItem(
@@ -791,7 +803,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enablePortraitZoom"),
                 onCheckedChange = { onSettingChanged("enablePortraitZoom", it) },
                 visible = !isDefaultValueEnableFunction("enablePortraitZoom"),
-                enabled = !isNullDefaultValueEnableFunction( "enablePortraitZoom")
+                enabled = true
             )
 
 
@@ -824,7 +836,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableGRWatermark"),
                 onCheckedChange = { onSettingChanged("enableGRFilter", it) },
                 visible = !isDefaultValueEnableFunction("enableGRWatermark"),
-                enabled = !isNullDefaultValueEnableFunction( "enableGRWatermark")
+                enabled = true
             )
 
             SettingsSwitchItem(
@@ -834,7 +846,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableMasterFilter"),
                 onCheckedChange = { onSettingChanged("enableMasterFilter", it) },
                 visible = !isDefaultValueEnableFunction("enableMasterFilter"),
-                enabled = !isNullDefaultValueEnableFunction( "enableMasterFilter")
+                enabled = true
             )
 
             SettingsSwitchItem(
@@ -844,7 +856,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableTolStyleFilter"),
                 onCheckedChange = { onSettingChanged("enableTolStyleFilter", it) },
                 visible = !isDefaultValueEnableFunction("enableTolStyleFilter"),
-                enabled = !isNullDefaultValueEnableFunction( "enableTolStyleFilter")
+                enabled = true
             )
 
             SettingsSwitchItem(
@@ -854,7 +866,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableGrandTourFilter"),
                 onCheckedChange = { onSettingChanged("enableGrandTourFilter", it) },
                 visible = !isDefaultValueEnableFunction("enableGrandTourFilter"),
-                enabled = !isNullDefaultValueEnableFunction( "enableGrandTourFilter")
+                enabled = true
             )
 
 //            SettingsSwitchItem(
@@ -864,7 +876,7 @@ fun VendorTagSettingsGroup(
 //                defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableDesertFilter"),
 //                onCheckedChange = { onSettingChanged("enableDesertFilter", it) },
 //                visible = !isDefaultValueEnableFunction("enableDesertFilter"),
-//                enabled = !isNullDefaultValueEnableFunction( "enableDesertFilter")
+//                enabled = true
 //            )
 
 //            SettingsSwitchItem(
@@ -874,7 +886,7 @@ fun VendorTagSettingsGroup(
 //                defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableVignetteGrainFilter"),
 //                onCheckedChange = { onSettingChanged("enableVignetteGrainFilter", it) },
 //                visible = !isDefaultValueEnableFunction("enableVignetteGrainFilter"),
-//                enabled = !isNullDefaultValueEnableFunction( "enableVignetteGrainFilter")
+//                enabled = true
 //            )
 
             SettingsSwitchItem(
@@ -884,7 +896,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableJiangWenFilter"),
                 onCheckedChange = { onSettingChanged("enableJiangWenFilter", it) },
                 visible = !isDefaultValueEnableFunction("enableJiangWenFilter"),
-                enabled = !isNullDefaultValueEnableFunction( "enableJiangWenFilter")
+                enabled = true
             )
 
             SettingsSwitchItem(
@@ -894,7 +906,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableJzkMovieFilter"),
                 onCheckedChange = { onSettingChanged("enableJzkMovieFilter", it) },
                 visible = !isDefaultValueEnableFunction("enableJzkMovieFilter"),
-                enabled = !isNullDefaultValueEnableFunction( "enableJzkMovieFilter")
+                enabled = true
             )
 
 //            SettingsSwitchItem(
@@ -904,7 +916,7 @@ fun VendorTagSettingsGroup(
 //                defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableMeisheFilter"),
 //                onCheckedChange = { onSettingChanged("enableMeisheFilter", it) },
 //                visible = !isDefaultValueEnableFunction("enableMeisheFilter"),
-//                enabled = !isNullDefaultValueEnableFunction( "enableMeisheFilter")
+//                enabled = true
 //            )
 
             SettingsSwitchItem(
@@ -914,7 +926,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableOs15NewFilter"),
                 onCheckedChange = { onSettingChanged("enableOs15NewFilter", it) },
                 visible = !isDefaultValueEnableFunction("enableOs15NewFilter"),
-                enabled = !isNullDefaultValueEnableFunction( "enableOs15NewFilter")
+                enabled = true
             )
 
             // 仅ColorOS16
@@ -936,7 +948,7 @@ fun VendorTagSettingsGroup(
                     defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableSoftLightFilter"),
                     onCheckedChange = { onSettingChanged("enableSoftLightFilter", it) },
                     visible = !isDefaultValueEnableFunction("enableSoftLightFilter"),
-                    enabled = !isNullDefaultValueEnableFunction( "enableSoftLightFilter")
+                    enabled = true
                 )
             }
             SettingsSwitchItem(
@@ -946,7 +958,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableSoftLightPhotoMode"),
                 onCheckedChange = { onSettingChanged("enableSoftLightPhotoMode", it) },
                 visible = !isDefaultValueEnableFunction("enableSoftLightPhotoMode"),
-                enabled = !isNullDefaultValueEnableFunction( "enableSoftLightPhotoMode")
+                enabled = true
             )
 
             SettingsSwitchItem(
@@ -956,7 +968,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableSoftLightNightMode"),
                 onCheckedChange = { onSettingChanged("enableSoftLightNightMode", it) },
                 visible = !isDefaultValueEnableFunction("enableSoftLightNightMode"),
-                enabled = !isNullDefaultValueEnableFunction( "enableSoftLightNightMode")
+                enabled = true
             )
         }
 
@@ -969,7 +981,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enable720p60fps"),
                 onCheckedChange = { onSettingChanged("enable720p60fps", it) },
                 visible = !isDefaultValueEnableFunction("enable720p60fps"),
-                enabled = !isNullDefaultValueEnableFunction( "enable720p60fps")
+                enabled = true
             )
             
             SettingsSwitchItem(
@@ -979,7 +991,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableFront4KVideo"),
                 onCheckedChange = { onSettingChanged("enableFront4KVideo", it) },
                 visible = !isDefaultValueEnableFunction("enableFront4KVideo"),
-                enabled = !isNullDefaultValueEnableFunction( "enableFront4KVideo")
+                enabled = true
             )
 
             if (isV16()) {
@@ -990,7 +1002,7 @@ fun VendorTagSettingsGroup(
                     defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enable1080p120fpsVideo"),
                     onCheckedChange = { onSettingChanged("enable1080p120fpsVideo", it) },
                     visible = !isDefaultValueEnableFunction("enable1080p120fpsVideo"),
-                    enabled = !isNullDefaultValueEnableFunction( "enable1080p120fpsVideo")
+                    enabled = true
                 )
 
                 SettingsSwitchItem(
@@ -1000,7 +1012,7 @@ fun VendorTagSettingsGroup(
                     defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enable4K120fpsVideo"),
                     onCheckedChange = { onSettingChanged("enable4K120fpsVideo", it) },
                     visible = !isDefaultValueEnableFunction("enable4K120fpsVideo"),
-                    enabled = !isNullDefaultValueEnableFunction( "enable4K120fpsVideo")
+                    enabled = true
                 )
             }
             SettingsSwitchItem(
@@ -1010,7 +1022,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableSlowVideo480fps"),
                 onCheckedChange = { onSettingChanged("enableSlowVideo480fps", it) },
                 visible = !isDefaultValueEnableFunction("enableSlowVideo480fps"),
-                enabled = !isNullDefaultValueEnableFunction( "enableSlowVideo480fps")
+                enabled = true
             )
             
             SettingsSwitchItem(
@@ -1020,7 +1032,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableVideoStopSoundImmediate"),
                 onCheckedChange = { onSettingChanged("enableVideoStopSoundImmediate", it) },
                 visible = !isDefaultValueEnableFunction("enableVideoStopSoundImmediate"),
-                enabled = !isNullDefaultValueEnableFunction( "enableVideoStopSoundImmediate")
+                enabled = true
             )
 
             if (isV16()) {
@@ -1031,7 +1043,7 @@ fun VendorTagSettingsGroup(
                     defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableVideoAutoFps"),
                     onCheckedChange = { onSettingChanged("enableVideoAutoFps", it) },
                     visible = !isDefaultValueEnableFunction("enableVideoAutoFps"),
-                    enabled = !isNullDefaultValueEnableFunction( "enableVideoAutoFps")
+                    enabled = true
                 )
 
                 SettingsSwitchItem(
@@ -1041,7 +1053,7 @@ fun VendorTagSettingsGroup(
                     defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableVideoLockLens"),
                     onCheckedChange = { onSettingChanged("enableVideoLockLens", it) },
                     visible = !isDefaultValueEnableFunction("enableVideoLockLens"),
-                    enabled = !isNullDefaultValueEnableFunction( "enableVideoLockLens")
+                    enabled = true
                 )
 
                 SettingsSwitchItem(
@@ -1051,7 +1063,7 @@ fun VendorTagSettingsGroup(
                     defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableVideoLockWb"),
                     onCheckedChange = { onSettingChanged("enableVideoLockWb", it) },
                     visible = !isDefaultValueEnableFunction("enableVideoLockWb"),
-                    enabled = !isNullDefaultValueEnableFunction( "enableVideoLockWb")
+                    enabled = true
                 )
             }
             SettingsSwitchItem(
@@ -1061,7 +1073,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableVideoSoundFocus"),
                 onCheckedChange = { onSettingChanged("enableVideoSoundFocus", it) },
                 visible = !isDefaultValueEnableFunction("enableVideoSoundFocus"),
-                enabled = !isNullDefaultValueEnableFunction( "enableVideoSoundFocus")
+                enabled = true
             )
             
             SettingsSwitchItem(
@@ -1071,7 +1083,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableMicStatusCheck"),
                 onCheckedChange = { onSettingChanged("enableMicStatusCheck", it) },
                 visible = !isDefaultValueEnableFunction("enableMicStatusCheck"),
-                enabled = !isNullDefaultValueEnableFunction( "enableMicStatusCheck")
+                enabled = true
             )
         }
         
@@ -1092,7 +1104,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableDolbyVideo"),
                 onCheckedChange = { onSettingChanged("enableDolbyVideo", it) },
                 visible = !isDefaultValueEnableFunction("enableDolbyVideo"),
-                enabled = !isNullDefaultValueEnableFunction( "enableDolbyVideo")
+                enabled = true
             )
 
             SettingsSwitchItem(
@@ -1102,7 +1114,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableDolbyVideo60fps"),
                 onCheckedChange = { onSettingChanged("enableDolbyVideo60fps", it) },
                 visible = !isDefaultValueEnableFunction("enableDolbyVideo60fps"),
-                enabled = !isNullDefaultValueEnableFunction( "enableDolbyVideo60fps")
+                enabled = true
             )
 
             SettingsSwitchItem(
@@ -1112,7 +1124,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableDolbyVideo120fps"),
                 onCheckedChange = { onSettingChanged("enableDolbyVideo120fps", it) },
                 visible = !isDefaultValueEnableFunction("enableDolbyVideo120fps"),
-                enabled = !isNullDefaultValueEnableFunction( "enableDolbyVideo120fps")
+                enabled = true
             )
 
             SettingsSwitchItem(
@@ -1122,7 +1134,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableDolbyVideoSat"),
                 onCheckedChange = { onSettingChanged("enableDolbyVideoSat", it) },
                 visible = !isDefaultValueEnableFunction("enableDolbyVideoSat"),
-                enabled = !isNullDefaultValueEnableFunction( "enableDolbyVideoSat")
+                enabled = true
             )
 
             SettingsSwitchItem(
@@ -1132,7 +1144,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableFrontDolbyVideo"),
                 onCheckedChange = { onSettingChanged("enableFrontDolbyVideo", it) },
                 visible = !isDefaultValueEnableFunction("enableFrontDolbyVideo"),
-                enabled = !isNullDefaultValueEnableFunction( "enableFrontDolbyVideo")
+                enabled = true
             )
         }
         
@@ -1145,7 +1157,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableNewMacroMode"),
                 onCheckedChange = { onSettingChanged("enableNewMacroMode", it) },
                 visible = !isDefaultValueEnableFunction("enableNewMacroMode"),
-                enabled = !isNullDefaultValueEnableFunction( "enableNewMacroMode")
+                enabled = true
             )
             
             SettingsSwitchItem(
@@ -1155,7 +1167,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableMacroTele"),
                 onCheckedChange = { onSettingChanged("enableMacroTele", it) },
                 visible = !isDefaultValueEnableFunction("enableMacroTele"),
-                enabled = !isNullDefaultValueEnableFunction( "enableMacroTele")
+                enabled = true
             )
 
             SettingsSwitchItem(
@@ -1165,7 +1177,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableMacroDepthFusion"),
                 onCheckedChange = { onSettingChanged("enableMacroDepthFusion", it) },
                 visible = !isDefaultValueEnableFunction("enableMacroDepthFusion"),
-                enabled = !isNullDefaultValueEnableFunction( "enableMacroDepthFusion")
+                enabled = true
             )
         }
 
@@ -1178,7 +1190,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableLivePhoto"),
                 onCheckedChange = { onSettingChanged("enableLivePhoto", it) },
                 visible = !isDefaultValueEnableFunction("enableLivePhoto"),
-                enabled = !isNullDefaultValueEnableFunction( "enableLivePhoto")
+                enabled = true
             )
 
             if (isV16()) {
@@ -1189,7 +1201,7 @@ fun VendorTagSettingsGroup(
                     defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableMasterModeLivePhoto"),
                     onCheckedChange = { onSettingChanged("enableMasterModeLivePhoto", it) },
                     visible = !isDefaultValueEnableFunction("enableMasterModeLivePhoto"),
-                    enabled = !isNullDefaultValueEnableFunction( "enableMasterModeLivePhoto")
+                    enabled = true
                 )
             }
 //            SettingsSwitchItem(
@@ -1215,12 +1227,16 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableLivePhotoFovOptimize"),
                 onCheckedChange = { onSettingChanged("enableLivePhotoFovOptimize", it) },
                 visible = !isDefaultValueEnableFunction("enableLivePhotoFovOptimize"),
-                enabled = !isNullDefaultValueEnableFunction( "enableLivePhotoFovOptimize")
+                enabled = true
             )
             
             SettingsSwitchItem(
                 title = stringResource(R.string.camera_settings_live_photo_bitrate_title),
-                description = "${stringResource(R.string.camera_settings_live_photo_bitrate_desc)} (当前: ${vendorTagSettings.livePhotoBitrate}Mbps)",
+                description = stringResource(
+                    R.string.desc_current_bitrate,
+                    stringResource(R.string.camera_settings_live_photo_bitrate_desc),
+                    vendorTagSettings.livePhotoBitrate
+                ),
                 checked = vendorTagSettings.enableLivePhotoHighBitrate,
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableLivePhotoHighBitrate"),
                 onCheckedChange = { newState -> 
@@ -1237,9 +1253,14 @@ fun VendorTagSettingsGroup(
             // 实况照片时长调整
             SettingsSwitchItem(
                 title = stringResource(R.string.camera_settings_live_photo_duration_title),
-                description = "${stringResource(R.string.camera_settings_live_photo_duration_desc)} (最大: ${vendorTagSettings.livePhotoMaxDuration}毫秒, 最小: ${vendorTagSettings.livePhotoMinDuration}毫秒)",
+                description = stringResource(
+                    R.string.desc_current_duration,
+                    stringResource(R.string.camera_settings_live_photo_duration_desc),
+                    vendorTagSettings.livePhotoMaxDuration,
+                    vendorTagSettings.livePhotoMinDuration
+                ),
                 checked = true,
-                defaultValueDescription = "默认值：最大3200毫秒，最小500毫秒",
+                defaultValueDescription = stringResource(R.string.dialog_duration_default_desc),
                 onCheckedChange = { 
                     // 点击直接显示调整对话框，不像码率那样需要先开启
                     maxDurationValue = vendorTagSettings.livePhotoMaxDuration.toString()
@@ -1268,7 +1289,7 @@ fun VendorTagSettingsGroup(
                     defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enablePreviewHdr"),
                     onCheckedChange = { onSettingChanged("enablePreviewHdr", it) },
                     visible = !isDefaultValueEnableFunction("enablePreviewHdr"),
-                    enabled = !isNullDefaultValueEnableFunction( "enablePreviewHdr")
+                    enabled = true
                 )
             }
             SettingsSwitchItem(
@@ -1293,7 +1314,7 @@ fun VendorTagSettingsGroup(
                 defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableHasselbladWatermark"),
                 onCheckedChange = { onSettingChanged("enableHasselbladWatermark", it) },
                 visible = !isDefaultValueEnableFunction("enableHasselbladWatermark"),
-                enabled = !isNullDefaultValueEnableFunction( "enableHasselbladWatermark")
+                enabled = true
             )
 
             if (isV16()) {
@@ -1304,7 +1325,7 @@ fun VendorTagSettingsGroup(
                     defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableXPAN"),
                     onCheckedChange = { onSettingChanged("enableXPAN", it) },
                     visible = !isDefaultValueEnableFunction("enableXPAN"),
-                    enabled = !isNullDefaultValueEnableFunction( "enableXPAN")
+                    enabled = true
                 )
 
 //                SettingsSwitchItem(
@@ -1314,7 +1335,7 @@ fun VendorTagSettingsGroup(
 //                    defaultValueDescription = DefaultConfigManager.getDefaultValueDescription(context, "enableHasselbladHighPixel"),
 //                    onCheckedChange = { onSettingChanged("enableHasselbladHighPixel", it) },
 //                    visible = !isDefaultValueEnableFunction("enableHasselbladHighPixel"),
-//                    enabled = !isNullDefaultValueEnableFunction( "enableHasselbladHighPixel")
+//                    enabled = true
 //                )
             }
         }

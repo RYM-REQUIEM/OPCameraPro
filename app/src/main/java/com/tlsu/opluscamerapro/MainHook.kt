@@ -47,26 +47,30 @@ class MainHook : IXposedHookLoadPackage, IXposedHookZygoteInit, IXposedHookInitP
                 EzXHelper.setToastTag(TAG)
             }
             // Init hooks
-            when (lpparam.packageName) {
-                "com.oplus.camera" -> {
-                    // 初始化所有Hook
-                    initHooks(FilterGroup)
-                    initHooks(OplusCameraConfig)
-                    ISOHook.handleLoadPackage(lpparam)
-                    Video120FPSHook.handleLoadPackage(lpparam)
-                    ProtobufFeatureHook.handleLoadPackage(lpparam)
-                    if (!isV16()) {
-                        UnitSDKPatchHook.handleLoadPackage(lpparam)
-                        LivePhotoEISHook.handleLoadPackage(lpparam)
+            try {
+                when (lpparam.packageName) {
+                    "com.oplus.camera" -> {
+                        // 初始化所有Hook
+                        initHooks(FilterGroup)
+                        initHooks(OplusCameraConfig)
+                        ISOHook.handleLoadPackage(lpparam)
+                        Video120FPSHook.handleLoadPackage(lpparam)
+                        ProtobufFeatureHook.handleLoadPackage(lpparam)
+                        if (!isV16()) {
+                            UnitSDKPatchHook.handleLoadPackage(lpparam)
+                            LivePhotoEISHook.handleLoadPackage(lpparam)
+                        }
+                        PreviewHDRHook.handleLoadPackage(lpparam)
+                        DeviceNameHook.handleLoadPackage(lpparam)
                     }
-                    PreviewHDRHook.handleLoadPackage(lpparam)
-                    DeviceNameHook.handleLoadPackage(lpparam)
+                    "com.coloros.gallery3d", "com.oneplus.gallery" -> {
+                        GalleryHook.handleLoadPackage(lpparam)
+                        HasselbladWatermarkHook.handleLoadPackage(lpparam)
+                        GRFilterHook.handleLoadPackage(lpparam)
+                    }
                 }
-                "com.coloros.gallery3d", "com.oneplus.gallery" -> {
-                    GalleryHook.handleLoadPackage(lpparam)
-                    HasselbladWatermarkHook.handleLoadPackage(lpparam)
-                    GRFilterHook.handleLoadPackage(lpparam)
-                }
+            } finally {
+                DexKit.closeDexKit()
             }
         }
     }

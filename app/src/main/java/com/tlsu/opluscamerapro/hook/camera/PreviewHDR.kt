@@ -10,85 +10,116 @@ import de.robv.android.xposed.XposedHelpers
 import de.robv.android.xposed.callbacks.XC_LoadPackage
 
 object PreviewHDR : BaseHook() {
-    private const val TARGET_METHOD = "h"
+    private const val FALLBACK_METHOD = "h"
     private const val IS_FRONT_METHOD_NAME = "isFrontCamera"
     private val logTag = "OPCameraPro[PreviewHDRHook]"
 
     private var lpparam: XC_LoadPackage.LoadPackageParam? = null
+    @Volatile
+    private var cachedCameraField: java.lang.reflect.Field? = null
 
     fun setLoadPackageParam(param: XC_LoadPackage.LoadPackageParam) {
         lpparam = param
     }
-    // 获取配置
-    val vendorTags = ConfigBasedAddConfig.getVendorTagSettings()
 
     override fun init() {
-        if (vendorTags.enablePreviewHdr) {
-            val currentLpparam = lpparam ?: run {
-                Log.e("$logTag: lpparam is null, skipping init.")
-                return
-            }
+        val vendorTags = ConfigBasedAddConfig.getVendorTagSettings()
+        if (!vendorTags.enablePreviewHdr) return
 
+        val currentLpparam = lpparam ?: run {
+            Log.e("$logTag: lpparam is null, skipping init.")
+            return
+        }
+
+        try {
             val bridge = dexKitBridge
-            val previewHDRClass = bridge.findClass {
+            // 优先直接定位 PreviewHDRControl.isSupportPreviewHDR(String): Boolean（不依赖混淆方法名）
+            val directMethod = bridge.findMethod {
                 matcher {
-                    methods {
-                        add {
-                            usingStrings("DATASPACE_DISPLAY_P3_HLG")
-                        }
-                    }
+                    usingStrings("PreviewHDRControl", "com.oplus.camera.preview.hdr.front.portrait.support")
+                    returnType = "boolean"
+                    paramTypes("java.lang.String")
                 }
-            }.singleOrNull() ?: run {
-                XposedBridge.log("$logTag: PreviewHDR target class not found")
-                return
-            }
+            }.firstOrNull()
 
-            val TARGET_CLASS = previewHDRClass.name
-            XposedBridge.log("$logTag: Initializing hook for $TARGET_CLASS.$TARGET_METHOD in ${currentLpparam.packageName}")
-
-            try {
-                XposedHelpers.findAndHookMethod(
-                    previewHDRClass.name,
-                    currentLpparam.classLoader,
-                    TARGET_METHOD,
-                    String::class.java,
-                    object : XC_MethodHook() {
-                        override fun afterHookedMethod(param: MethodHookParam) {
-                            try {
-                                val c0Instance = param.thisObject ?: return
-
-                                val cameraInstance: Any? = try {
-                                    XposedHelpers.getObjectField(c0Instance, "b")
-                                } catch (e: Throwable) {
-                                    XposedBridge.log("$logTag: Failed to get field 'b' instance: $e")
-                                    null // 获取失败
-                                }
-
-                                if (cameraInstance == null) {
-                                    XposedBridge.log("$logTag: Could not get camera instance (field 'b'). Cannot check camera facing.")
-                                    return
-                                }
-                                val isFront = XposedHelpers.callMethod(
-                                    cameraInstance,
-                                    IS_FRONT_METHOD_NAME
-                                ) as? Boolean
-
-                                if (isFront == true) {
-                                    XposedBridge.log("$logTag: Front camera detected via interface. Forcing h() to return false. Original was: ${param.result}")
-                                    param.result = false // 强制返回 false
-                                }
-
-                            } catch (t: Throwable) {
-                                XposedBridge.log("$logTag: Error inside afterHookedMethod for $TARGET_CLASS.$TARGET_METHOD: $t")
+            val targetMethod = if (directMethod != null) {
+                directMethod.getMethodInstance(currentLpparam.classLoader)
+            } else {
+                val previewHDRClass = bridge.findClass {
+                    matcher {
+                        methods {
+                            add {
+                                usingStrings("DATASPACE_DISPLAY_P3_HLG")
                             }
                         }
                     }
-                )
-                XposedBridge.log("$logTag: Successfully hooked $TARGET_CLASS.$TARGET_METHOD")
-            } catch (e: Throwable) {
-                XposedBridge.log("$logTag: Failed to hook $TARGET_CLASS.$TARGET_METHOD: $e")
+                }.singleOrNull() ?: run {
+                    XposedBridge.log("$logTag: PreviewHDR target class not found")
+                    return
+                }
+                val clazz = XposedHelpers.findClassIfExists(previewHDRClass.name, currentLpparam.classLoader)
+                    ?: return
+                XposedHelpers.findMethodExactIfExists(clazz, FALLBACK_METHOD, String::class.java)
+            }
+
+            if (targetMethod == null) {
+                XposedBridge.log("$logTag: PreviewHDR target method not found")
+                return
+            }
+
+            XposedBridge.log("$logTag: Initializing hook for ${targetMethod.declaringClass.name}.${targetMethod.name}")
+            XposedBridge.hookMethod(
+                targetMethod,
+                object : XC_MethodHook() {
+                    override fun afterHookedMethod(param: MethodHookParam) {
+                        try {
+                            val c0Instance = param.thisObject ?: return
+                            val cameraInstance = resolveCameraInterface(c0Instance) ?: return
+                            val isFront = XposedHelpers.callMethod(
+                                cameraInstance,
+                                IS_FRONT_METHOD_NAME
+                            ) as? Boolean
+
+                            if (isFront == true) {
+                                param.result = false
+                            }
+                        } catch (t: Throwable) {
+                            XposedBridge.log("$logTag: Error inside afterHookedMethod: $t")
+                        }
+                    }
+                }
+            )
+            XposedBridge.log("$logTag: Successfully hooked ${targetMethod.declaringClass.name}.${targetMethod.name}")
+        } catch (e: Throwable) {
+            XposedBridge.log("$logTag: Failed to hook PreviewHDR: $e")
+        }
+    }
+
+    private fun resolveCameraInterface(instance: Any): Any? {
+        cachedCameraField?.let { f ->
+            return runCatching { f.get(instance) }.getOrNull()
+        }
+        val clazz = instance.javaClass
+        // 先试常见字段 "b"，再按 isFrontCamera() 方法签名动态查找
+        val candidate = runCatching { clazz.getDeclaredField("b") }.getOrNull()
+        if (candidate != null) {
+            candidate.isAccessible = true
+            val v = runCatching { candidate.get(instance) }.getOrNull()
+            if (v != null && XposedHelpers.findMethodExactIfExists(v.javaClass, IS_FRONT_METHOD_NAME) != null) {
+                cachedCameraField = candidate
+                return v
             }
         }
+        for (f in clazz.declaredFields) {
+            if (f.type.isPrimitive || f.type == String::class.java) continue
+            f.isAccessible = true
+            val v = runCatching { f.get(instance) }.getOrNull() ?: continue
+            if (XposedHelpers.findMethodExactIfExists(v.javaClass, IS_FRONT_METHOD_NAME) != null) {
+                cachedCameraField = f
+                return v
+            }
+        }
+        return null
     }
 }
 

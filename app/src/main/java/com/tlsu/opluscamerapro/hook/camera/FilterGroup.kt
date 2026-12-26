@@ -131,7 +131,10 @@ object FilterGroup : BaseHook() {
                                 if (vendorTags.unlockFilterInMasterMode) {
                                     val photoGroup = XposedHelpers.getStaticObjectField(modernMgrClazz, "sFilterGroup")
                                     if (photoGroup != null) {
-                                        XposedHelpers.setStaticObjectField(modernMgrClazz, "sProFilterGroup", photoGroup)
+                                        val copied = runCatching {
+                                            XposedHelpers.callMethod(photoGroup, "copy")
+                                        }.getOrNull() ?: photoGroup
+                                        XposedHelpers.setStaticObjectField(modernMgrClazz, "sProFilterGroup", copied)
                                     }
                                 }
                                 if (vendorTags.enableMasterFilter) {
@@ -144,6 +147,14 @@ object FilterGroup : BaseHook() {
                                             val cur = XposedHelpers.getStaticIntField(modernMgrClazz, "sMasterFilterSize")
                                             if (cur < 3) XposedHelpers.setStaticIntField(modernMgrClazz, "sMasterFilterSize", 3)
                                         }
+                                    }
+                                }
+                                if (vendorTags.enableGRFilter) {
+                                    XposedHelpers.getStaticObjectField(modernMgrClazz, "sFilterGroup")?.let {
+                                        addFilterByResName(context, it, "gr.posi.rgba.bin", "camera_gr_filter_posi", frontAndBack = true)
+                                        addFilterByResName(context, it, "gr.nega.rgba.bin", "camera_gr_filter_nega", frontAndBack = true)
+                                        addFilterByResName(context, it, "gr.bw.rgba.bin", "camera_gr_filter_bw", frontAndBack = true)
+                                        addFilterByResName(context, it, "gr.hi.bw.rgba.bin", "camera_gr_filter_hi_bw", frontAndBack = true)
                                     }
                                 }
                                 if (vendorTags.enableJzkMovieFilter) {

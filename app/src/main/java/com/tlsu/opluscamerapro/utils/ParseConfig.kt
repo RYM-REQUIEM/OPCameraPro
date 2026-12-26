@@ -10,17 +10,18 @@ enum class MergeStrategy {
 }
 
 object ParseConfig {
-    private val presetTags = mutableListOf<VendorTagInfo>()
+    private data class PresetEntry(val info: VendorTagInfo, val strategy: MergeStrategy)
+    private val presetTags = mutableListOf<PresetEntry>()
 
     /**
      * 添加预设配置（自动去重）
      * @param strategy 冲突解决策略，默认为覆盖
      */
     fun addPresetTag(info: VendorTagInfo, strategy: MergeStrategy = MergeStrategy.OVERRIDE) {
-        val existingIndex = presetTags.indexOfFirst { it.vendorTag == info.vendorTag }
+        val existingIndex = presetTags.indexOfFirst { it.info.vendorTag == info.vendorTag }
         when {
-            existingIndex == -1 -> presetTags.add(info)
-            strategy == MergeStrategy.OVERRIDE -> presetTags[existingIndex] = info
+            existingIndex == -1 -> presetTags.add(PresetEntry(info, strategy))
+            strategy == MergeStrategy.OVERRIDE -> presetTags[existingIndex] = PresetEntry(info, strategy)
         }
     }
     
@@ -38,20 +39,29 @@ object ParseConfig {
      */
     fun parseConfig(originalJson: String): String {
         try {
-            // 保存原始配置并解析默认值信息
-            DefaultConfigManager.parseAndSaveDefaultConfig(originalJson)
-            
             // 清除之前的预设标签，确保使用最新配置
             clearPresetTags()
-            
+
+            try {
+                // 添加Config
+                ConfigBasedAddConfig.addConfig()
+            } catch (e: Exception) {
+                XposedBridge.log("ParseConfig: Error adding config: ${e.message}")
+            }
+
+            // 若用户未启用任何覆写项，原样返回，避免无意义重序列化破坏原始配置
+            if (presetTags.isEmpty()) {
+                return originalJson
+            }
+
             // 判断原始JSON格式
-            val isObjectWithFileData = !originalJson.trim().startsWith("[") && 
+            val isObjectWithFileData = !originalJson.trim().startsWith("[") &&
                                       originalJson.contains("\"file_data\"")
-            
+
             // 解析JSON
             val jsonArray: JSONArray
             var jsonObject: JSONObject? = null
-            
+
             if (isObjectWithFileData) {
                 // 格式2: {file_version:x, file_data:[...]}
                 jsonObject = JSONObject(originalJson)
@@ -60,20 +70,16 @@ object ParseConfig {
                 // 格式1: 直接的数组
                 jsonArray = JSONArray(originalJson)
             }
-            
+
             val tagIndexMap = buildTagIndexMap(jsonArray)
-            
-            try {
-                // 添加Config
-                ConfigBasedAddConfig.addConfig()
-            } catch (e: Exception) {
-                XposedBridge.log("ParseConfig: Error adding config: ${e.message}")
-            }
-            
-            presetTags.forEach { newTag ->
+
+            presetTags.forEach { (newTag, strategy) ->
                 tagIndexMap[newTag.vendorTag]?.let { index ->
-                    // 覆盖现有条目
-                    jsonArray.put(index, createJsonObject(newTag))
+                    if (strategy == MergeStrategy.OVERRIDE) {
+                        // 覆盖现有条目
+                        jsonArray.put(index, createJsonObject(newTag))
+                    }
+                    // MergeStrategy.SKIP: 保留设备原厂条目
                 } ?: run {
                     // 添加新条目
                     jsonArray.put(createJsonObject(newTag))

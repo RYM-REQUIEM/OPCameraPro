@@ -1,7 +1,7 @@
 package com.tlsu.opluscamerapro.hook.gallery
 
+import com.tlsu.opluscamerapro.data.ConfigManager
 import com.tlsu.opluscamerapro.hook.BaseHook
-import com.tlsu.opluscamerapro.utils.ConfigBasedAddConfig
 import com.tlsu.opluscamerapro.utils.DexKit.dexKitBridge
 import de.robv.android.xposed.XC_MethodHook
 import de.robv.android.xposed.XposedBridge
@@ -12,9 +12,12 @@ object Hasselblad: BaseHook() {
     private lateinit var lpparam: XC_LoadPackage.LoadPackageParam
     override fun init() {
         // 获取配置
-        val vendorTags = ConfigBasedAddConfig.getVendorTagSettings()
+        ConfigManager.reloadConfig()
+        val config = ConfigManager.getConfig()
+        val enableHassel = config.vendorTags.enableHasselbladWatermark
+        val enableLumo = config.gallerySettings.enableLumoWatermark
 
-        if (vendorTags.enableHasselbladWatermark) {
+        if (enableHassel || enableLumo) {
             try {
                 val bridge = dexKitBridge
                 val clas = bridge.findClass {
@@ -32,7 +35,7 @@ object Hasselblad: BaseHook() {
                     return
                 }
 
-                XposedBridge.log("OPCameraPro: find Hasselblad class: ${clas}")
+                XposedBridge.log("OPCameraPro: find WatermarkDevice class: $clas")
 
                 var hooked = false
                 fun hookWatermarkClass(clazz: Class<*>) {
@@ -45,17 +48,20 @@ object Hasselblad: BaseHook() {
                                 when {
                                     // C15: (boolean isHasselDevice, String deviceName, int subWatermarkType, ...)
                                     args.size >= 3 && args[0] is Boolean && args[2] is Int -> {
-                                        args[0] = true
+                                        if (enableHassel) args[0] = true
                                     }
-                                    // C16/C17: (String deviceName, int subWatermarkType, boolean isHasselDevice, ...)
+                                    // C16/C17: (String deviceName, int subWatermarkType, boolean isHasselDevice, boolean isLumoDevice)
                                     args.size >= 3 && args[0] is String && args[1] is Int && args[2] is Boolean -> {
-                                        args[2] = true
+                                        if (enableHassel) args[2] = true
+                                        if (enableLumo && args.size >= 4 && args[3] is Boolean) {
+                                            args[3] = true
+                                        }
                                     }
                                 }
                             }
                         })
                     }
-                    XposedBridge.log("OPCameraPro: hooked Hasselblad watermark class ${clazz.name}")
+                    XposedBridge.log("OPCameraPro: hooked WatermarkDevice class ${clazz.name} (hassel=$enableHassel, lumo=$enableLumo)")
                 }
 
                 val loaded = XposedHelpers.findClassIfExists(clas.name, lpparam.classLoader)

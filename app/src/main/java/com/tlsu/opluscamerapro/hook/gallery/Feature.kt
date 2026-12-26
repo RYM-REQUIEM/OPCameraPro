@@ -9,14 +9,16 @@ import com.tlsu.opluscamerapro.utils.DexKit.dexKitBridge
 import de.robv.android.xposed.XposedBridge
 import de.robv.android.xposed.callbacks.XC_LoadPackage
 
+import java.util.Collections
+
 object FeatureHook : BaseHook() {
     
     private lateinit var lpparam: XC_LoadPackage.LoadPackageParam
+    private val loggedKeys = Collections.synchronizedSet(mutableSetOf<String>())
     
     override fun init() {
         try {
             XposedBridge.log("OPCameraPro: finding Config method")
-            System.loadLibrary("dexkit")
             
             // 加载配置
             ConfigManager.reloadConfig()
@@ -28,11 +30,41 @@ object FeatureHook : BaseHook() {
             val enableAIDeReflection = config.gallerySettings.enableAIDeReflection
             val enableAIBestTake = config.gallerySettings.enableAIBestTake
             val enableHasselblad = config.vendorTags.enableHasselbladWatermark
+            val enableGRWatermark = config.vendorTags.enableGRWatermark
             val enableOliveCoverProXDR = config.gallerySettings.enableOliveCoverProXDR
             val enableLumoWatermark = config.gallerySettings.enableLumoWatermark
             val enableAILighting = config.gallerySettings.enableAILighting
 
-            XposedBridge.log("OPCameraPro: GallerySettings loaded, enableAIComposition = ${enableAIComposition}")
+            val enabledFeatures = buildSet {
+                if (enableAIComposition) add("feature_is_support_ai_composition")
+                if (enableAIEliminate) add("feature_is_support_ai_eliminate")
+                if (enableAIDeblur) add("feature_is_support_ai_deblur")
+                if (enableAIQualityEnhance) add("feature_is_support_image_quality_enhance")
+                if (enableAIDeReflection) add("feature_is_support_ai_dereflection")
+                if (enableAIBestTake) add("feature_is_support_ai_best_take")
+                if (enableHasselblad) {
+                    add("feature_is_support_hassel_watermark")
+                    add("is_support_hassel_device")
+                    add("is_hassel_watermark_supported")
+                    add("feature_is_support_hassel_device")
+                    add("is_camera_support_hasseblad_super_definition")
+                }
+                if (enableGRWatermark) {
+                    add("feature_is_camera_gr_supported")
+                    add("is_camera_gr_supported")
+                }
+                if (enableOliveCoverProXDR) {
+                    add("feature_is_support_olive_sdr_to_hdr")
+                    add("feature_is_support_olive_extract_uhdr_frame")
+                }
+                if (enableLumoWatermark) add("feature_is_support_lumo_watermark")
+                if (enableAILighting) add("feature_is_support_ai_lighting")
+            }
+
+            if (enabledFeatures.isEmpty()) {
+                XposedBridge.log("OPCameraPro: No Gallery feature toggles enabled, skipping ConfigAbilityWrapper hook")
+                return
+            }
 
             val bridge = dexKitBridge
             val className = bridge.findClass {
@@ -70,152 +102,20 @@ object FeatureHook : BaseHook() {
                 XposedBridge.log("OPCameraPro: ConfigAbilityWrapper boolean lookup method not found in ${className.name}")
                 return
             }
-            XposedBridge.log("OPCameraPro: Hook Feature method ${className.name}.${targetMethod.name}")
+            XposedBridge.log("OPCameraPro: Hook Feature method ${className.name}.${targetMethod.name} (${enabledFeatures.size} keys active)")
             targetMethod
                 .createHook {
                     before {
-                        if (it.args[0] == "feature_is_support_ai_composition") {
-                            if (enableAIComposition) {
-                                it.args[0] = "feature_is_support_olive"
-                                XposedBridge.log("OPCameraPro: Hook ${className.name} feature_is_support_ai_composition success")
+                        val key = it.args[0] as? String ?: return@before
+                        if (key in enabledFeatures) {
+                            it.args[0] = "feature_is_support_olive"
+                            if (loggedKeys.add(key)) {
+                                XposedBridge.log("OPCameraPro: Gallery feature unlocked: $key")
                             }
                         }
-                        if (it.args[0] == "feature_is_support_ai_eliminate") {
-                            if (enableAIEliminate) {
-                                it.args[0] = "feature_is_support_olive"
-                                XposedBridge.log("OPCameraPro: Hook ${className.name} feature_is_support_ai_eliminate success")
-                            }
-                        }
-                        if (it.args[0] == "feature_is_support_ai_deblur") {
-                            if (enableAIDeblur) {
-                                it.args[0] = "feature_is_support_olive"
-                                XposedBridge.log("OPCameraPro: Hook ${className.name} feature_is_support_ai_deblur success")
-                            }
-                        }
-                        if (it.args[0] == "feature_is_support_image_quality_enhance") {
-                            if (enableAIQualityEnhance) {
-                                it.args[0] = "feature_is_support_olive"
-                                XposedBridge.log("OPCameraPro: Hook ${className.name} feature_is_support_image_quality_enhance success")
-                            }
-                        }
-                        if (it.args[0] == "feature_is_support_ai_dereflection") {
-                            if (enableAIDeReflection) {
-                                it.args[0] = "feature_is_support_olive"
-                                XposedBridge.log("OPCameraPro: Hook ${className.name} feature_is_support_ai_dereflection success")
-                            }
-                        }
-                        if (it.args[0] == "feature_is_support_hassel_watermark") {
-                            if (enableHasselblad) {
-                                it.args[0] = "feature_is_support_olive"
-                                XposedBridge.log("OPCameraPro: Hook ${className.name} feature_is_support_hassel_watermark success")
-                            }
-                        }
-                        if (it.args[0] == "is_support_hassel_device") {
-                            if (enableHasselblad) {
-                                it.args[0] = "feature_is_support_olive"
-                                XposedBridge.log("OPCameraPro: Hook ${className.name} feature_is_support_hassel_watermark success")
-                            }
-                        }
-                        if (it.args[0] == "is_hassel_watermark_supported") {
-                            if (enableHasselblad) {
-                                it.args[0] = "feature_is_support_olive"
-                                XposedBridge.log("OPCameraPro: Hook ${className.name} feature_is_support_hassel_watermark success")
-                            }
-                        }
-                        if (it.args[0] == "feature_is_support_hassel_device") {
-                            if (enableHasselblad) {
-                                it.args[0] = "feature_is_support_olive"
-                                XposedBridge.log("OPCameraPro: Hook ${className.name} feature_is_support_hassel_watermark success")
-                            }
-                        }
-                        if (it.args[0] == "is_camera_support_hasseblad_super_definition") {
-                            if (enableHasselblad) {
-                                it.args[0] = "feature_is_support_olive"
-                                XposedBridge.log("OPCameraPro: Hook ${className.name} feature_is_support_hassel_watermark success")
-                            }
-                        }
-                        if (it.args[0] == "feature_is_support_ai_best_take") {
-                            if (enableAIBestTake) {
-                                it.args[0] = "feature_is_support_olive"
-                                XposedBridge.log("OPCameraPro: Hook ${className.name} feature_is_support_ai_best_take success")
-                            }
-                        }
-
-//                        if (it.args[0] == "feature_is_support_ai_filter") {
-//                            if (enableAI) {
-//                                it.args[0] = "feature_is_support_olive"
-//                                XposedBridge.log("OPCameraPro: Hook ${className.name} feature_is_support_hassel_watermark success")
-//                            }
-//                        }
-//                        if (it.args[0] == "feature_is_support_ai_face_hd") {
-//                            if (enableAI) {
-//                                it.args[0] = "feature_is_support_olive"
-//                                XposedBridge.log("OPCameraPro: Hook ${className.name} feature_is_support_hassel_watermark success")
-//                            }
-//                        }
-
-                        if (it.args[0] == "feature_is_support_olive_sdr_to_hdr") {
-                            if (enableOliveCoverProXDR) {
-                                it.args[0] = "feature_is_support_olive"
-                                XposedBridge.log("OPCameraPro: Hook ${className.name} feature_is_support_olive_sdr_to_hdr success")
-                            }
-                        }
-
-                        if (it.args[0] == "feature_is_support_olive_extract_uhdr_frame") {
-                            if (enableOliveCoverProXDR) {
-                                it.args[0] = "feature_is_support_olive"
-                                XposedBridge.log("OPCameraPro: Hook ${className.name} feature_is_support_olive_extract_uhdr_frame success")
-                            }
-                        }
-
-                        if (it.args[0] == "feature_is_support_lumo_watermark") {
-                            if (enableLumoWatermark) {
-                                it.args[0] = "feature_is_support_olive"
-                                XposedBridge.log("OPCameraPro: Hook ${className.name} feature_is_support_lumo_watermark success")
-                            }
-                        }
-
-                        if (it.args[0] == "feature_is_support_ai_lighting") {
-                            if (enableAILighting) {
-                                it.args[0] = "feature_is_support_olive"
-                                XposedBridge.log("OPCameraPro: Hook ${className.name} feature_is_support_lumo_watermark success")
-                            }
-                        }
-
-                        // AI 图像精灵
-//                        if (it.args[0] == "feature_ai_voice_image_assistant") {
-//                            if (enableLumoWatermark) {
-//                                it.args[0] = "feature_is_support_olive"
-//                                XposedBridge.log("OPCameraPro: Hook ${className.name} feature_ai_voice_image_assistant success")
-//                            }
-//                        }
-//                        if (it.args[0] == "feature_is_camera_gr_supported") {
-//                            if (enableHasselblad) {
-//                                it.args[0] = "feature_is_support_olive"
-//                                XposedBridge.log("OPCameraPro: Hook ${className.name} feature_is_support_hassel_watermark success")
-//                            }
-//                        }
-//                        if (it.args[0] == "is_camera_gr_supported") {
-//                            if (enableHasselblad) {
-//                                it.args[0] = "feature_is_support_olive"
-//                                XposedBridge.log("OPCameraPro: Hook ${className.name} feature_is_support_hassel_watermark success")
-//                            }
-//                        }
-//                        if (it.args[0] == "feature_is_support_collage_live_photo") {
-//                            if (enableHasselblad) {
-//                                it.args[0] = "feature_is_support_olive"
-//                                XposedBridge.log("OPCameraPro: Hook ${className.name} feature_is_support_hassel_watermark success")
-//                            }
-//                        }
-//                        if (it.args[0] == "feature_is_support_olive_heif") {
-//                            if (enableHasselblad) {
-//                                it.args[0] = "feature_is_support_olive"
-//                                XposedBridge.log("OPCameraPro: Hook ${className.name} feature_is_support_hassel_watermark success")
-//                            }
-//                        }
                     }
                 }
-            
+
             XposedBridge.log("OPCameraPro: Hook ${className.name} success")
         } catch (e: Throwable) {
             XposedBridge.log("OPCameraPro: Hook error! ${e.message}")

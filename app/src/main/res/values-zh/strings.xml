@@ -24,8 +24,8 @@
     <string name="import_config_description">从文件导入配置</string>
     <string name="about">关于</string>
     <string name="about_description">查看模块信息和作者</string>
-    <string name="delete_libs_and_framework">修复闪退</string>">
-    <string name="delete_libs_and_framework_desc">如果遇到了闪退问题, 点击此处将清除模块内保存的相机、相册设置数据、卸载附属模块并清除相机数据以修复问题</string>">
+    <string name="delete_libs_and_framework">修复闪退</string>
+    <string name="delete_libs_and_framework_desc">如果遇到了闪退问题, 点击此处将清除模块内保存的相机、相册设置数据、卸载附属模块并清除相机数据以修复问题</string>
     <string name="delete_success">修复成功, 请重启手机</string>
     <string name="delete_failed">修复失败</string>
     <string name="submodule_title">安装附属模块</string>
@@ -311,4 +311,48 @@
     <string name="unsupported_dv">你的机型可能不支持杜比视频, 开启后遇到问题请勿反馈!</string>
     <string name="donate_title">捐赠</string>
     <string name="donate_desc">如果觉得 OPCameraPro 不错的话, 可以请作者喝杯咖啡☕️</string>
+
+    <!-- 参数对话框 -->
+    <string name="dialog_bitrate_title">设置实况视频码率</string>
+    <string name="dialog_bitrate_prompt">请输入实况视频的码率值（Mbps）：</string>
+    <string name="dialog_bitrate_label">码率 (Mbps)</string>
+    <string name="dialog_bitrate_min_error">码率不能小于1Mbps</string>
+    <string name="dialog_invalid_number">请输入有效的数字</string>
+    <string name="dialog_bitrate_current">当前值: %1$dMbps</string>
+    <string name="dialog_bitrate_hint">提示: 更高的码率意味着更高的视频质量，但会占用更多存储空间</string>
+
+    <string name="dialog_duration_title">设置实况照片时长</string>
+    <string name="dialog_duration_prompt">请输入实况照片的时长设置（毫秒）：</string>
+    <string name="dialog_duration_max_label">最大时长 (毫秒)</string>
+    <string name="dialog_duration_min_label">最小时长 (毫秒)</string>
+    <string name="dialog_duration_max_min_error">最大时长不能小于1毫秒</string>
+    <string name="dialog_duration_max_limit_error">最大时长不能大于100000毫秒</string>
+    <string name="dialog_duration_min_min_error">最小时长不能小于100毫秒</string>
+    <string name="dialog_duration_min_limit_error">最小时长不能大于1000毫秒</string>
+    <string name="dialog_duration_order_error">最大值必须大于最小值</string>
+    <string name="dialog_duration_current">当前值: 最大%1$d毫秒，最小%2$d毫秒</string>
+    <string name="dialog_duration_hint">提示: 调整实况照片的视频时长，影响回放时间和文件大小</string>
+    <string name="dialog_duration_default_desc">默认值：最大3200毫秒，最小500毫秒</string>
+
+    <string name="dialog_ai_hd_title">设置AI超清望远算法介入倍率</string>
+    <string name="dialog_ai_hd_prompt">请输入AI超清望远算法介入倍率值：</string>
+    <string name="dialog_tele_sdsr_title">设置超清长焦算法介入倍率</string>
+    <string name="dialog_tele_sdsr_prompt">请输入超清长焦算法介入倍率值：</string>
+    <string name="dialog_zoom_label">倍率</string>
+    <string name="dialog_zoom_min_error">倍率不能小于3</string>
+    <string name="dialog_zoom_max_error">倍率不能大于120</string>
+    <string name="dialog_zoom_current">当前值: %1$d倍</string>
+    <string name="dialog_ai_hd_hint">提示: 该值表示AI超清望远算法在多少倍率下开始介入，建议值为60</string>
+    <string name="dialog_tele_sdsr_hint">提示: 该值表示超清长焦算法在多少倍率下开始介入，建议值为20</string>
+
+    <string name="dialog_device_name_label">设备名称</string>
+    <string name="dialog_device_name_invalid">请输入有效的文本</string>
+
+    <string name="desc_current_zoom_threshold">%1$s (当前介入倍率: %2$d倍)</string>
+    <string name="desc_current_bitrate">%1$s (当前: %2$dMbps)</string>
+    <string name="desc_current_duration">%1$s (最大: %2$d毫秒, 最小: %3$d毫秒)</string>
+    <string name="toast_bitrate_updated">实况视频码率已更新为 %1$dMbps</string>
+    <string name="toast_ai_hd_updated">AI超清望远算法介入倍率已更新为 %1$d倍</string>
+    <string name="toast_tele_sdsr_updated">超清长焦算法介入倍率已更新为 %1$d倍</string>
+    <string name="toast_duration_updated">实况照片时长已更新为：最大%1$d毫秒，最小%2$d毫秒</string>
 </resources>

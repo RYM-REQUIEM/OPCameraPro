@@ -172,7 +172,7 @@ fun CameraSettingsScreen(
                         
                         // 显示保存成功提示
                         coroutineScope.launch {
-                            snackbarHostState.showSnackbar("实况视频码率已更新为 ${newBitrate}Mbps")
+                            snackbarHostState.showSnackbar(context.getString(R.string.toast_bitrate_updated, newBitrate))
                         }
                     },
                     onAiHdZoomValueChanged = { newValue ->
@@ -186,7 +186,7 @@ fun CameraSettingsScreen(
                         
                         // 显示保存成功提示
                         coroutineScope.launch {
-                            snackbarHostState.showSnackbar("AI超清望远算法介入倍率已更新为 ${newValue}倍")
+                            snackbarHostState.showSnackbar(context.getString(R.string.toast_ai_hd_updated, newValue))
                         }
                     },
                     onTeleSdsrZoomValueChanged = { newValue ->
@@ -200,7 +200,7 @@ fun CameraSettingsScreen(
                         
                         // 显示保存成功提示
                         coroutineScope.launch {
-                            snackbarHostState.showSnackbar("超清长焦算法介入倍率已更新为 ${newValue}倍")
+                            snackbarHostState.showSnackbar(context.getString(R.string.toast_tele_sdsr_updated, newValue))
                         }
                     },
                     onDurationChanged = { maxDuration, minDuration ->
@@ -215,7 +215,7 @@ fun CameraSettingsScreen(
                         
                         // 显示保存成功提示
                         coroutineScope.launch {
-                            snackbarHostState.showSnackbar("实况照片时长已更新为：最大${maxDuration}毫秒，最小${minDuration}毫秒")
+                            snackbarHostState.showSnackbar(context.getString(R.string.toast_duration_updated, maxDuration, minDuration))
                         }
                     },
                     onDeviceNameChanged = { newDeviceName ->

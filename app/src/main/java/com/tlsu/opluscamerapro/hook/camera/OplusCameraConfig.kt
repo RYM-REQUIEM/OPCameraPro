@@ -38,18 +38,17 @@ object OplusCameraConfig : BaseHook() {
                         } else {
                             if (isOplusCameraConfig(configName)) {
                                 XposedBridge.log("OPCameraPro: configName: $configName isOplusCameraConfig!")
-                                // 保存原始配置
+                                // 保存原始配置并提取默认值
                                 DefaultConfigManager.parseAndSaveDefaultConfig(originalConfig)
-                                XposedBridge.log("OPCameraPro: original config saved successfully")
 
                                 val modifyConfig = parseConfig(originalConfig)
-                                DefaultConfigManager.saveModifyConfig(modifyConfig)
-                                XposedBridge.log("OPCameraPro: get originalConfig successfully")
-                                it.result = modifyConfig
-                                XposedBridge.log("OPCameraPro: return modifyConfig successfully")
-                            } else {
-                                saveOriginOtherConfig(configName, originalConfig)
-                                XposedBridge.log("OPCameraPro: configName: $configName! isn't OplusCameraConfig")
+                                if (modifyConfig !== originalConfig) {
+                                    DefaultConfigManager.saveModifyConfig(modifyConfig)
+                                    it.result = modifyConfig
+                                    XposedBridge.log("OPCameraPro: return modifyConfig successfully")
+                                } else {
+                                    XposedBridge.log("OPCameraPro: no active overrides, keeping original config")
+                                }
                             }
                         }
                     }

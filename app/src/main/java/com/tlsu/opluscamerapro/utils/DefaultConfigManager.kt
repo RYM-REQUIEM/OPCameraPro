@@ -28,86 +28,97 @@ object DefaultConfigManager {
     
     @SuppressLint("SdCardPath")
     private const val DEFAULT_CONFIG_FILE = "/sdcard/Android/OplusCameraPro/configDefault.json"
+
+    @SuppressLint("SdCardPath")
+    private const val CAMERA_PRIVATE_DEFAULT_FILE = "/data/user/0/com.oplus.camera/files/opcamerapro_default.json"
     
     // 用于缓存加载的默认配置
+    @Volatile
     private var cachedConfig: DefaultValueConfig? = null
-    
-    // VendorTag到ConfigBasedAddConfig中功能的映射关系
-    private val vendorTagToFeature = mapOf(
-        "com.oplus.turboraw.re.support" to "enable25MP",
-        "com.oplus.feature.effect.style.support" to "enableMasterMode",
-        "com.oplus.feature.master.hq.raw.support" to "enableMasterRawMax",
-        "com.oplus.rear.portrait.zoom.support" to "enablePortraitZoom",
-        "com.oplus.feature.video.720p.60fps.support" to "enable720p60fps",
-        "com.oplus.feature.slowvideo.ultra.wide.480fps.support" to "enableSlowVideo480fps",
-        "com.oplus.feature.macro.closeup.max.zoom.value" to "enableNewMacroMode",
-        "com.oplus.feature.macro.closeup.none.sat.tele.support" to "enableMacroTele",
-        "com.oplus.feature.macro.depth.of.field.fusion.support" to "enableMacroDepthFusion",
-        "com.oplus.heif.blur.edit.in.gallery.support" to "enableHeifBlurEdit",
-        "com.oplus.feature.effect.style.support" to "enableStyleEffect",
-        "com.oplus.camera.feature.scale.focus" to "enableScaleFocus",
-        "com.oplus.camera.livephoto.support.fov.optimize" to "enableLivePhotoFovOptimize",
-        "com.oplus.10bits.heic.encode.support" to "enable10bitPhoto",
-        "com.oplus.camera.heif.support.livephoto" to "enableHeifLivePhoto",
-        "com.oplus.livephoto.support.10bit" to "enable10bitLivePhoto",
-        "com.oplus.tol.style.filter.support" to "enableTolStyleFilter",
-        "com.oplus.support.grand.tour.filter" to "enableGrandTourFilter",
-        "com.oplus.desert.filter.type.support" to "enableDesertFilter",
-        "com.oplus.vignette.grain.filter.type.support" to "enableVignetteGrainFilter",
-        "com.oplus.director.filter.upgrade.support" to "enableDirectorFilter",
-        "com.oplus.director.filter.support" to "enableJiangWenFilter",
-        "com.oplus.support.jzk.movie.filter" to "enableJzkMovieFilter",
-        "com.oplus.feature.face.beauty.custom.menu.version" to "enableNewBeautyMenu",
-        "com.oplus.feature.super.text.scanner.support" to "enableSuperTextScanner",
-        "com.ocs.camera.ipu.soft.light.photo.mode.support" to "enableSoftLightPhotoMode",
-        "com.ocs.camera.ipu.soft.light.night.mode.support" to "enableSoftLightNightMode",
-        "com.ocs.camera.ipu.soft.light.professional.mode.support" to "enableSoftLightProMode",
-        "com.ocs.camera.ipu.meishe.filter.support" to "enableMeisheFilter",
-        "com.oplus.camera.preview.hdr.support" to "enablePreviewHdr",
-        "com.oplus.video.auto.fps.setting.support" to "enableVideoAutoFps",
-        "com.oplus.feature.quick.launch.support" to "enableQuickLaunch",
-        "com.oplus.camera.livephoto.video.bitrate" to "enableLivePhotoHighBitrate",
-        "com.oplus.video.stop.record.sound.play.immediate" to "enableVideoStopSoundImmediate",
-        "com.oplus.force.portrait.when.parse.intent" to "enableForcePortraitForThirdParty",
-        "com.oplus.feature.front.camera.wide.zoom.support" to "enableFrontCameraZoom",
-        "com.oplus.portrait.rear.flash.support" to "enablePortraitRearFlash",
-        "com.oplus.ai.hd.switch.support" to "enableAiHdSwitch",
-        "com.oplus.tele.sdsr.support" to "enableTeleSdsr",
-        "com.oplus.feature.video.dv.support" to "enableDolbyVideo",
-        "com.oplus.feature.video.dv.60fps.support" to "enableDolbyVideo60fps",
-        "com.oplus.feature.video.dv.sat.support" to "enableDolbyVideoSat",
-        "com.oplus.feature.video.front.dv.support" to "enableFrontDolbyVideo",
-        "com.oplus.video.lock.lens.support" to "enableVideoLockLens",
-        "com.oplus.video.lock.wb.support" to "enableVideoLockWb",
-        "com.oplus.feature.mic.status.check.support" to "enableMicStatusCheck",
-        "com.oplus.xpan.legacy.ui.style" to "enableMasterFilter",
-        "com.oplus.hasselblad.watermark.guide.support" to "enableHasselbladWatermarkGuide",
-        "com.oplus.camera.support.custom.hasselblad.watermark" to "enableHasselbladWatermark",
-        "com.oplus.camera.support.custom.hasselblad.watermark.sellmode.default.open" to "enableHasselbladWatermarkDefault",
-        "com.oplus.portrait.global.ev.support" to "enableGlobalEv",
-        "com.oplus.feature.os15.new.filter.support" to "enableOs15NewFilter",
-        "com.oplus.switch.lens.focal.length.support" to "enableSwitchLensFocalLength",
-        "com.oplus.motion.capture.support" to "enableMotionCapture",
-        "com.oplus.feature.video.4k.120fps.support" to "enable4K120fpsVideo",
-        "com.oplus.feature.video.1080p.120fps.support" to "enable1080p120fpsVideo",
-        "com.oplus.feature.video.dv.120fps.support" to "enableDolbyVideo120fps",
-        "com.oplus.support.multi.frame.burst.shot" to "enableMultiFrameBurstShot",
-        "com.oplus.video.sound.focus.support" to "enableVideoSoundFocus",
-        "com.oplus.feature.front.video.4k.support" to "enableFront4KVideo",
-        "com.oplus.ai.scene.preset.support" to "enableAiScenePreset",
-        "com.oplus.camera.livephoto.support" to "enableLivePhoto",
-        "com.oplus.camera.livephoto.mastermode.support" to "enableMasterModeLivePhoto",
-        "com.oplus.feature.soft.light.filter.support" to "enableSoftLightFilter",
-        "com.oplus.feature.flash.filter.support" to "enableFlashFilter",
-        "com.oplus.xpan.mode.version" to "enableXPAN",
-        "com.oplus.gr.mode.support" to "enableGRFilter",
-        "com.oplus.gr.mode.support" to "enableGRWatermark",
-        "com.oplus.video.guide.support" to "enableLUMO",
-        "com.oplus.camera.hasselblad.super.definition.support" to "enableHasselbladHighPixel",
+
+    fun clearCache() {
+        cachedConfig = null
+    }
+
+    // VendorTag到ConfigBasedAddConfig中功能的映射关系（支持一个Tag对应多个功能，避免重复键覆盖）
+    private val vendorTagToFeatures: Map<String, List<String>> = mapOf(
+        "com.oplus.turboraw.re.support" to listOf("enable25MP"),
+        "com.oplus.feature.master.mode.version" to listOf("enableMasterMode"),
+        "com.oplus.feature.master.hq.raw.support" to listOf("enableMasterRawMax"),
+        "com.oplus.rear.portrait.zoom.support" to listOf("enablePortraitZoom"),
+        "com.oplus.feature.video.720p.60fps.support" to listOf("enable720p60fps"),
+        "com.oplus.feature.slowvideo.ultra.wide.480fps.support" to listOf("enableSlowVideo480fps"),
+        "com.oplus.feature.macro.closeup.max.zoom.value" to listOf("enableNewMacroMode"),
+        "com.oplus.feature.macro.closeup.none.sat.tele.support" to listOf("enableMacroTele"),
+        "com.oplus.feature.macro.depth.of.field.fusion.support" to listOf("enableMacroDepthFusion"),
+        "com.oplus.heif.blur.edit.in.gallery.support" to listOf("enableHeifBlurEdit"),
+        "com.oplus.feature.effect.style.support" to listOf("enableStyleEffect"),
+        "com.oplus.camera.feature.scale.focus" to listOf("enableScaleFocus"),
+        "com.oplus.camera.livephoto.support.fov.optimize" to listOf("enableLivePhotoFovOptimize"),
+        "com.oplus.10bits.heic.encode.support" to listOf("enable10bitPhoto"),
+        "com.oplus.camera.heif.support.livephoto" to listOf("enableHeifLivePhoto"),
+        "com.oplus.livephoto.support.10bit" to listOf("enable10bitLivePhoto"),
+        "com.oplus.tol.style.filter.support" to listOf("enableTolStyleFilter"),
+        "com.oplus.support.grand.tour.filter" to listOf("enableGrandTourFilter"),
+        "com.oplus.desert.filter.type.support" to listOf("enableDesertFilter"),
+        "com.oplus.vignette.grain.filter.type.support" to listOf("enableVignetteGrainFilter"),
+        "com.oplus.director.filter.upgrade.support" to listOf("enableDirectorFilter"),
+        "com.oplus.director.filter.support" to listOf("enableJiangWenFilter"),
+        "com.oplus.support.jzk.movie.filter" to listOf("enableJzkMovieFilter"),
+        "com.oplus.feature.face.beauty.custom.menu.version" to listOf("enableNewBeautyMenu"),
+        "com.oplus.feature.super.text.scanner.support" to listOf("enableSuperTextScanner"),
+        "com.ocs.camera.ipu.soft.light.photo.mode.support" to listOf("enableSoftLightPhotoMode"),
+        "com.ocs.camera.ipu.soft.light.night.mode.support" to listOf("enableSoftLightNightMode"),
+        "com.ocs.camera.ipu.soft.light.professional.mode.support" to listOf("enableSoftLightProMode"),
+        "com.ocs.camera.ipu.meishe.filter.support" to listOf("enableMeisheFilter"),
+        "com.oplus.camera.preview.hdr.support" to listOf("enablePreviewHdr"),
+        "com.oplus.video.auto.fps.setting.support" to listOf("enableVideoAutoFps"),
+        "com.oplus.feature.quick.launch.support" to listOf("enableQuickLaunch"),
+        "com.oplus.camera.livephoto.video.bitrate" to listOf("enableLivePhotoHighBitrate"),
+        "com.oplus.video.stop.record.sound.play.immediate" to listOf("enableVideoStopSoundImmediate"),
+        "com.oplus.force.portrait.when.parse.intent" to listOf("enableForcePortraitForThirdParty"),
+        "com.oplus.feature.front.camera.wide.zoom.support" to listOf("enableFrontCameraZoom"),
+        "com.oplus.portrait.rear.flash.support" to listOf("enablePortraitRearFlash"),
+        "com.oplus.ai.hd.switch.support" to listOf("enableAiHdSwitch"),
+        "com.oplus.tele.sdsr.support" to listOf("enableTeleSdsr"),
+        "com.oplus.feature.video.dv.support" to listOf("enableDolbyVideo"),
+        "com.oplus.feature.video.dv.60fps.support" to listOf("enableDolbyVideo60fps"),
+        "com.oplus.feature.video.dv.sat.support" to listOf("enableDolbyVideoSat"),
+        "com.oplus.feature.video.front.dv.support" to listOf("enableFrontDolbyVideo"),
+        "com.oplus.video.lock.lens.support" to listOf("enableVideoLockLens"),
+        "com.oplus.video.lock.wb.support" to listOf("enableVideoLockWb"),
+        "com.oplus.feature.mic.status.check.support" to listOf("enableMicStatusCheck"),
+        "com.oplus.xpan.legacy.ui.style" to listOf("enableMasterFilter"),
+        "com.oplus.hasselblad.watermark.guide.support" to listOf("enableHasselbladWatermarkGuide"),
+        "com.oplus.camera.support.custom.hasselblad.watermark" to listOf("enableHasselbladWatermark"),
+        "com.oplus.camera.support.custom.hasselblad.watermark.sellmode.default.open" to listOf("enableHasselbladWatermarkDefault"),
+        "com.oplus.portrait.global.ev.support" to listOf("enableGlobalEv"),
+        "com.oplus.feature.os15.new.filter.support" to listOf("enableOs15NewFilter"),
+        "com.oplus.switch.lens.focal.length.support" to listOf("enableSwitchLensFocalLength"),
+        "com.oplus.motion.capture.support" to listOf("enableMotionCapture"),
+        "com.oplus.feature.video.4k.120fps.support" to listOf("enable4K120fpsVideo"),
+        "com.oplus.feature.video.1080p.120fps.support" to listOf("enable1080p120fpsVideo"),
+        "com.oplus.feature.video.dv.120fps.support" to listOf("enableDolbyVideo120fps"),
+        "com.oplus.support.multi.frame.burst.shot" to listOf("enableMultiFrameBurstShot"),
+        "com.oplus.video.sound.focus.support" to listOf("enableVideoSoundFocus"),
+        "com.oplus.feature.front.video.4k.support" to listOf("enableFront4KVideo"),
+        "com.oplus.ai.scene.preset.support" to listOf("enableAiScenePreset"),
+        "com.oplus.camera.livephoto.support" to listOf("enableLivePhoto"),
+        "com.oplus.camera.livephoto.mastermode.support" to listOf("enableMasterModeLivePhoto"),
+        "com.oplus.feature.soft.light.filter.support" to listOf("enableSoftLightFilter"),
+        "com.oplus.feature.flash.filter.support" to listOf("enableFlashFilter"),
+        "com.oplus.xpan.mode.version" to listOf("enableXPAN"),
+        "com.oplus.gr.mode.support" to listOf("enableGRFilter", "enableGRWatermark"),
+        "com.oplus.video.guide.support" to listOf("enableLUMO"),
+        "com.oplus.camera.hasselblad.super.definition.support" to listOf("enableHasselbladHighPixel"),
     )
-    
+
     // 保存功能名称到VendorTag的反向映射
-    private val featureToVendorTag = vendorTagToFeature.entries.associate { (k, v) -> v to k }
+    private val featureToVendorTag: Map<String, String> = buildMap {
+        vendorTagToFeatures.forEach { (tag, features) ->
+            features.forEach { feature -> put(feature, tag) }
+        }
+    }
 
     /**
      * 从原始相机配置文件加载默认配置
@@ -116,20 +127,37 @@ object DefaultConfigManager {
     fun loadDefaultConfig(): DefaultValueConfig {
         // 如果已有缓存，直接返回缓存的配置
         cachedConfig?.let { return it }
-        
-        if (!File(DEFAULT_CONFIG_FILE).exists()) {
-            return DefaultValueConfig()
-        }
-        
+
         try {
             val file = File(DEFAULT_CONFIG_FILE)
+            val isModuleApp = runCatching {
+                android.app.AndroidAppHelper.currentPackageName()
+            }.getOrNull() == "com.tlsu.opluscamerapro"
+
             val jsonStr = when {
                 file.isFile && file.canRead() -> file.readText()
-                runCatching { android.app.AndroidAppHelper.currentPackageName() }.getOrNull() == "com.tlsu.opluscamerapro" -> {
-                    val result = Shell.cmd("cat $DEFAULT_CONFIG_FILE").exec()
-                    if (result.isSuccess) result.out.joinToString("\n") else ""
+                isModuleApp -> {
+                    val sdRes = Shell.cmd("cat $DEFAULT_CONFIG_FILE 2>/dev/null").exec()
+                    val sdText = if (sdRes.isSuccess) sdRes.out.joinToString("\n") else ""
+                    if (sdText.isNotBlank()) {
+                        sdText
+                    } else {
+                        val camRes = Shell.cmd("cat $CAMERA_PRIVATE_DEFAULT_FILE 2>/dev/null").exec()
+                        val camText = if (camRes.isSuccess) camRes.out.joinToString("\n") else ""
+                        if (camText.isNotBlank()) {
+                            runCatching {
+                                Shell.cmd("mkdir -p $ORIGIN_CONFIG_PATH && cp $CAMERA_PRIVATE_DEFAULT_FILE $DEFAULT_CONFIG_FILE && chmod 644 $DEFAULT_CONFIG_FILE").exec()
+                            }
+                        }
+                        camText
+                    }
                 }
-                else -> ""
+                else -> {
+                    val privateFile = runCatching {
+                        android.app.AndroidAppHelper.currentApplication()?.filesDir?.let { File(it, "opcamerapro_default.json") }
+                    }.getOrNull()
+                    if (privateFile != null && privateFile.isFile && privateFile.canRead()) privateFile.readText() else ""
+                }
             }
             if (jsonStr.isNotBlank()) {
                 val json = JSONObject(jsonStr)
@@ -151,7 +179,7 @@ object DefaultConfigManager {
         } catch (e: Exception) {
             XposedBridge.log("$TAG: Error loading default config: ${e.message}")
         }
-        
+
         return DefaultValueConfig()
     }
     
@@ -196,7 +224,7 @@ object DefaultConfigManager {
                 val vendorTag = tagObj.getString("VendorTag")
                 
                 // 检查是否是我们关心的标签
-                vendorTagToFeature[vendorTag]?.let { featureName ->
+                vendorTagToFeatures[vendorTag]?.let { featureNames ->
                     val type = tagObj.getString("Type")
                     val value = tagObj.getString("Value")
                     val isEnabled = when (type) {
@@ -205,16 +233,16 @@ object DefaultConfigManager {
                         "Int32" -> value.toIntOrNull()?.let { it > 0 } ?: false
                         else -> false
                     }
-                    
-                    defaultTags[featureName] = DefaultTagInfo(
-                        vendorTag = vendorTag,
-                        type = type,
-                        value = value,
-                        isEnabled = isEnabled
-                    )
-                    
-                    // 标记为已处理
-                    processedTags.add(featureName)
+
+                    featureNames.forEach { featureName ->
+                        defaultTags[featureName] = DefaultTagInfo(
+                            vendorTag = vendorTag,
+                            type = type,
+                            value = value,
+                            isEnabled = isEnabled
+                        )
+                        processedTags.add(featureName)
+                    }
                 }
             }
             
@@ -319,12 +347,27 @@ object DefaultConfigManager {
             }
             
             json.put("vendorTags", vendorTagsObj)
-            
-            // 写入文件
-            val file = File(DEFAULT_CONFIG_FILE)
-            file.writeText(json.toString(4))
-            
-            XposedBridge.log("$TAG: Default config saved successfully")
+            val content = json.toString(4)
+
+            // 优先写入宿主私有目录（Android 16/17 Scoped Storage 下绝对可写，主模块通过 root 读取）
+            var saved = false
+            runCatching {
+                val appFilesDir = android.app.AndroidAppHelper.currentApplication()?.filesDir
+                if (appFilesDir != null) {
+                    File(appFilesDir, "opcamerapro_default.json").writeText(content)
+                    saved = true
+                }
+            }
+            // 同时尝试写入外部目录（若权限允许）
+            runCatching {
+                val file = File(DEFAULT_CONFIG_FILE)
+                file.parentFile?.mkdirs()
+                file.writeText(content)
+                saved = true
+            }
+            if (saved) {
+                XposedBridge.log("$TAG: Default config saved successfully")
+            }
         } catch (e: Exception) {
             XposedBridge.log("$TAG: Error saving default config: ${e.message}")
         }

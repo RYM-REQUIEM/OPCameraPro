@@ -314,4 +314,48 @@
     <string name="unsupported_dv">Your device may not support Dolby Video</string>
     <string name="donate_title">Donate</string>
     <string name="donate_desc">Make a donation to support the author in developing the app. (Wechat Pay or Alipay)</string>
+
+    <!-- Parameter Dialogs -->
+    <string name="dialog_bitrate_title">Live Photo Bitrate</string>
+    <string name="dialog_bitrate_prompt">Enter Live Photo video bitrate (Mbps):</string>
+    <string name="dialog_bitrate_label">Bitrate (Mbps)</string>
+    <string name="dialog_bitrate_min_error">Bitrate cannot be less than 1 Mbps</string>
+    <string name="dialog_invalid_number">Please enter a valid number</string>
+    <string name="dialog_bitrate_current">Current: %1$d Mbps</string>
+    <string name="dialog_bitrate_hint">Tip: Higher bitrate gives better quality at larger file sizes</string>
+
+    <string name="dialog_duration_title">Live Photo Duration</string>
+    <string name="dialog_duration_prompt">Enter Live Photo video duration (ms):</string>
+    <string name="dialog_duration_max_label">Max duration (ms)</string>
+    <string name="dialog_duration_min_label">Min duration (ms)</string>
+    <string name="dialog_duration_max_min_error">Max duration cannot be less than 1 ms</string>
+    <string name="dialog_duration_max_limit_error">Max duration cannot exceed 100000 ms</string>
+    <string name="dialog_duration_min_min_error">Min duration cannot be less than 100 ms</string>
+    <string name="dialog_duration_min_limit_error">Min duration cannot exceed 1000 ms</string>
+    <string name="dialog_duration_order_error">Max duration must be greater than min duration</string>
+    <string name="dialog_duration_current">Current: max %1$d ms, min %2$d ms</string>
+    <string name="dialog_duration_hint">Tip: Adjusts Live Photo playback length and file size</string>
+    <string name="dialog_duration_default_desc">Default: max 3200 ms, min 500 ms</string>
+
+    <string name="dialog_ai_hd_title">AI HD Zoom Threshold</string>
+    <string name="dialog_ai_hd_prompt">Enter zoom ratio where AI HD activates:</string>
+    <string name="dialog_tele_sdsr_title">Tele SDSR Zoom Threshold</string>
+    <string name="dialog_tele_sdsr_prompt">Enter zoom ratio where Tele SDSR activates:</string>
+    <string name="dialog_zoom_label">Zoom ratio (x)</string>
+    <string name="dialog_zoom_min_error">Zoom ratio cannot be less than 3</string>
+    <string name="dialog_zoom_max_error">Zoom ratio cannot exceed 120</string>
+    <string name="dialog_zoom_current">Current: %1$dx</string>
+    <string name="dialog_ai_hd_hint">Tip: Default 60x; on devices capped at 20x (e.g. OnePlus 13R) use 10-15x</string>
+    <string name="dialog_tele_sdsr_hint">Tip: Default 20x; on 2x tele devices use 6-15x</string>
+
+    <string name="dialog_device_name_label">Device Name</string>
+    <string name="dialog_device_name_invalid">Please enter valid text</string>
+
+    <string name="desc_current_zoom_threshold">%1$s (threshold: %2$dx)</string>
+    <string name="desc_current_bitrate">%1$s (current: %2$d Mbps)</string>
+    <string name="desc_current_duration">%1$s (max: %2$d ms, min: %3$d ms)</string>
+    <string name="toast_bitrate_updated">Live Photo bitrate updated to %1$d Mbps</string>
+    <string name="toast_ai_hd_updated">AI HD zoom threshold updated to %1$dx</string>
+    <string name="toast_tele_sdsr_updated">Tele SDSR zoom threshold updated to %1$dx</string>
+    <string name="toast_duration_updated">Live Photo duration: max %1$d ms, min %2$d ms</string>
 </resources>

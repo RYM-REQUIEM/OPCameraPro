@@ -119,7 +119,8 @@ object DeviceCheck {
     }
 
     fun getDeviceMarketName(): String {
-        return (getProp("ro.vendor.oplus.market.enname"))
+        val en = getProp("ro.vendor.oplus.market.enname").trim()
+        return if (en.isNotEmpty()) en else getProp("ro.vendor.oplus.market.name").trim()
     }
 
     fun isNewCameraVer(ver: Int): Boolean {

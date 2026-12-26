@@ -35,10 +35,8 @@ object GRWatermark : BaseHook() {
         lpparam = param
     }
 
-    // 获取配置
-    val vendorTags = ConfigBasedAddConfig.getVendorTagSettings()
-
     override fun init() {
+        val vendorTags = ConfigBasedAddConfig.getVendorTagSettings()
         if (isV16() && vendorTags.enableGRWatermark) {
             val currentLpparam = lpparam ?: run {
                 XposedBridge.log("OPCameraPro[GRFilter]: lpparam is null, skipping init.")

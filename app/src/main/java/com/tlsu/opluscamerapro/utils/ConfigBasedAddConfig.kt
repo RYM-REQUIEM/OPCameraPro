@@ -52,18 +52,18 @@ object ConfigBasedAddConfig {
 
     private fun readConfigJsonWithoutSu(): String? {
         runCatching {
-            val file = File(CONFIG_FILE)
-            if (file.isFile && file.canRead()) {
-                val text = file.readText()
-                if (text.isNotBlank()) return text
-            }
-        }
-        runCatching {
             val prefs = XSharedPreferences(MODULE_PKG, PREFS_NAME)
             prefs.makeWorldReadable()
             prefs.reload()
             val text = prefs.getString(PREFS_KEY_CONFIG, null)
             if (!text.isNullOrBlank()) return text
+        }
+        runCatching {
+            val file = File(CONFIG_FILE)
+            if (file.isFile && file.canRead()) {
+                val text = file.readText()
+                if (text.isNotBlank()) return text
+            }
         }
         val pkg = runCatching { android.app.AndroidAppHelper.currentPackageName() }.getOrNull()
         if (pkg == MODULE_PKG) {
@@ -356,6 +356,7 @@ object ConfigBasedAddConfig {
                     ),
                     MergeStrategy.OVERRIDE
                 )
+                // 不覆写机型已有的预览尺寸，避免在 13R 等 4 元素预览数组机型上导致人像模式闪退
                 addPresetTag(
                     VendorTagInfo(
                         "com.oplus.portrait.preview.rear.sizes",
@@ -363,7 +364,7 @@ object ConfigBasedAddConfig {
                         "8",
                         "1280x960x960x960x1664x936x2112x960"
                     ),
-                    MergeStrategy.OVERRIDE
+                    MergeStrategy.SKIP
                 )
                 addPresetTag(
                     VendorTagInfo(
@@ -372,7 +373,7 @@ object ConfigBasedAddConfig {
                         "8",
                         "320x240x240x240x416x234x528x240"
                     ),
-                    MergeStrategy.OVERRIDE
+                    MergeStrategy.SKIP
                 )
             }
 
@@ -518,7 +519,7 @@ object ConfigBasedAddConfig {
                 )
             }
 
-            // 实况HEIF照片
+            // 实况HEIF照片 (仅用户显式启用时覆写，避免关闭时破坏机型原生支持)
             if (vendorTags.enableHeifLivePhoto) {
                 addPresetTag(
                     VendorTagInfo(
@@ -529,19 +530,9 @@ object ConfigBasedAddConfig {
                     ),
                     MergeStrategy.OVERRIDE
                 )
-            } else {
-                addPresetTag(
-                    VendorTagInfo(
-                        "com.oplus.camera.heif.support.livephoto",
-                        "Byte",
-                        "1",
-                        "0"
-                    ),
-                    MergeStrategy.OVERRIDE
-                )
             }
 
-            // 实况10bit照片
+            // 实况10bit照片 (仅用户显式启用时覆写)
             if (vendorTags.enable10bitLivePhoto) {
                 addPresetTag(
                     VendorTagInfo(
@@ -549,16 +540,6 @@ object ConfigBasedAddConfig {
                         "Byte",
                         "1",
                         "1"
-                    ),
-                    MergeStrategy.OVERRIDE
-                )
-            } else {
-                addPresetTag(
-                    VendorTagInfo(
-                        "com.oplus.livephoto.support.10bit",
-                        "Byte",
-                        "1",
-                        "0"
                     ),
                     MergeStrategy.OVERRIDE
                 )
@@ -813,26 +794,30 @@ object ConfigBasedAddConfig {
                 )
             }
             
-            // 实况照片时长
-            addPresetTag(
-                VendorTagInfo(
-                    "com.oplus.camera.livephoto.video.max.duration",
-                    "Int32",
-                    "1",
-                    vendorTags.livePhotoMaxDuration.toString()
-                ),
-                MergeStrategy.OVERRIDE
-            )
-            
-            addPresetTag(
-                VendorTagInfo(
-                    "com.oplus.camera.livephoto.video.min.duration",
-                    "Int32",
-                    "1",
-                    vendorTags.livePhotoMinDuration.toString()
-                ),
-                MergeStrategy.OVERRIDE
-            )
+            // 实况照片时长 (仅在用户修改过默认时长或显式开启相关实况选项时覆写)
+            if (vendorTags.livePhotoMaxDuration != 3200 || vendorTags.enableLivePhotoHighBitrate) {
+                addPresetTag(
+                    VendorTagInfo(
+                        "com.oplus.camera.livephoto.video.max.duration",
+                        "Int32",
+                        "1",
+                        vendorTags.livePhotoMaxDuration.toString()
+                    ),
+                    MergeStrategy.OVERRIDE
+                )
+            }
+
+            if (vendorTags.livePhotoMinDuration != 500 || vendorTags.enableLivePhotoHighBitrate) {
+                addPresetTag(
+                    VendorTagInfo(
+                        "com.oplus.camera.livephoto.video.min.duration",
+                        "Int32",
+                        "1",
+                        vendorTags.livePhotoMinDuration.toString()
+                    ),
+                    MergeStrategy.OVERRIDE
+                )
+            }
 
             // 停止录制立即播放提示音
             if (vendorTags.enableVideoStopSoundImmediate) {
@@ -917,7 +902,7 @@ object ConfigBasedAddConfig {
                 addPresetTag(
                     VendorTagInfo(
                         "com.oplus.ai.hd.gan.zoom.value",
-                        "float",
+                        "Float",
                         "1",
                         vendorTags.teleSdsrZoomValue.toString()
                     ),
@@ -1000,15 +985,15 @@ object ConfigBasedAddConfig {
                     MergeStrategy.OVERRIDE
                 )
                 
-                // 锁定镜头变焦范围配置
+                // 锁定镜头变焦范围配置（仅在机型原配置不存在时补充，避免覆盖不同镜头组合机型）
                 addPresetTag(
                     VendorTagInfo(
                         "com.oplus.video.lock.lens.zoom.range",
                         "Float",
-                        "8",
-                        "0.6, 4, 1, 6, 3, 18, 6, 18"
+                        "6",
+                        "0.6, 4, 1, 6, 2, 10"
                     ),
-                    MergeStrategy.OVERRIDE
+                    MergeStrategy.SKIP
                 )
             }
 
@@ -1147,7 +1132,7 @@ object ConfigBasedAddConfig {
                     MergeStrategy.OVERRIDE
                 )
                 
-                // 通用焦距定义
+                // 通用焦距定义（SKIP：保留机型原生焦距，如 13R 的 1.17(28),1.46(35)）
                 addPresetTag(
                     VendorTagInfo(
                         "com.oplus.available.more.lens.focal.length",
@@ -1155,7 +1140,7 @@ object ConfigBasedAddConfig {
                         "5",
                         "1.22(28),1.52(35),3.7(85),13.43(300),30(668)"
                     ),
-                    MergeStrategy.OVERRIDE
+                    MergeStrategy.SKIP
                 )
                 
                 // SAT模式焦距定义
@@ -1166,7 +1151,7 @@ object ConfigBasedAddConfig {
                         "5",
                         "1.22(28),1.52(35),3.7(85),13.43(300),30(668)"
                     ),
-                    MergeStrategy.OVERRIDE
+                    MergeStrategy.SKIP
                 )
                 
                 // 非SAT模式焦距定义
@@ -1177,7 +1162,7 @@ object ConfigBasedAddConfig {
                         "5",
                         "1.22(28),1.52(35),3.7(85),13.43(300),30(668)"
                     ),
-                    MergeStrategy.OVERRIDE
+                    MergeStrategy.SKIP
                 )
                 
                 // 人像模式非SAT焦距定义
@@ -1188,7 +1173,7 @@ object ConfigBasedAddConfig {
                         "2",
                         "1.52(35),3.7(85)"
                     ),
-                    MergeStrategy.OVERRIDE
+                    MergeStrategy.SKIP
                 )
                 
                 // 人像模式35mm焦距点
@@ -1199,7 +1184,7 @@ object ConfigBasedAddConfig {
                         "1",
                         "1.52"
                     ),
-                    MergeStrategy.OVERRIDE
+                    MergeStrategy.SKIP
                 )
             }
             

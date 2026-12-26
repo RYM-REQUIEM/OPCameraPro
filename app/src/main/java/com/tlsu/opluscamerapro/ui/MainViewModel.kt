@@ -61,6 +61,9 @@ class MainViewModel : ViewModel() {
             // 检查root权限
             hasRootAccess = ConfigManager.checkRootAccess()
             
+            // 刷新默认配置缓存
+            com.tlsu.opluscamerapro.utils.DefaultConfigManager.clearCache()
+            
             // 初始化配置
             ConfigManager.initialize(context)
             
@@ -149,9 +152,9 @@ class MainViewModel : ViewModel() {
     // 重启相机应用
     fun restartCameraApp(): Boolean {
         return try {
-            execWithResult("killall com.oplus.camera")
-            execWithResult("killall com.coloros.gallery3d")
-            execWithResult("killall com.oneplus.gallery")
+            execWithResult("am force-stop com.oplus.camera")
+            execWithResult("am force-stop com.coloros.gallery3d")
+            execWithResult("am force-stop com.oneplus.gallery")
             true
         } catch (e: Exception) {
             android.util.Log.e("MainViewModel", "Failed to restart camera app: ${e.message}")
