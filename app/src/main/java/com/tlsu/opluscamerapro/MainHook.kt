@@ -14,6 +14,7 @@ import com.tlsu.opluscamerapro.hook.camera.PreviewHDRHook
 import com.tlsu.opluscamerapro.hook.camera.ProtobufFeatureHook
 import com.tlsu.opluscamerapro.hook.camera.UnitSDKPatchHook
 import com.tlsu.opluscamerapro.hook.camera.Video120FPSHook
+import com.tlsu.opluscamerapro.hook.gallery.CustomWatermarkHook
 import com.tlsu.opluscamerapro.hook.gallery.DrawableRedirectHookManager
 import com.tlsu.opluscamerapro.hook.gallery.GalleryHook
 import com.tlsu.opluscamerapro.hook.gallery.HasselbladWatermarkHook
@@ -67,6 +68,7 @@ class MainHook : IXposedHookLoadPackage, IXposedHookZygoteInit, IXposedHookInitP
                         GalleryHook.handleLoadPackage(lpparam)
                         HasselbladWatermarkHook.handleLoadPackage(lpparam)
                         GRFilterHook.handleLoadPackage(lpparam)
+                        CustomWatermarkHook.handleLoadPackage(lpparam)
                     }
                 }
             } finally {
@@ -76,9 +78,10 @@ class MainHook : IXposedHookLoadPackage, IXposedHookZygoteInit, IXposedHookInitP
     }
 
     override fun handleInitPackageResources(resparam: XC_InitPackageResources.InitPackageResourcesParam) {
+        if (resparam.packageName !in PACKAGE_NAME_HOOKED) return
         // 将回调分发给专门处理资源 Hook 的管理器
         DrawableRedirectHookManager.handleInitPackageResources(resparam)
-        // 如果有其他资源 Hook，也可以在这里添加对应的管理器调用
+        CustomWatermarkHook.handleInitPackageResources(resparam)
     }
 
     private fun initHooks(vararg hook: BaseHook) {

@@ -102,6 +102,19 @@ class MainViewModel : ViewModel() {
             ConfigManager.updateConfig(update)
         }
     }
+
+    // 更新自定义水印配置
+    fun updateCustomWatermark(update: (com.tlsu.opluscamerapro.data.CustomWatermarkConfig) -> com.tlsu.opluscamerapro.data.CustomWatermarkConfig) {
+        viewModelScope.launch {
+            ConfigManager.updateConfig { current ->
+                current.copy(customWatermark = update(current.customWatermark))
+            }
+        }
+    }
+
+    suspend fun applyCustomWatermark(config: com.tlsu.opluscamerapro.data.CustomWatermarkConfig): Boolean {
+        return com.tlsu.opluscamerapro.utils.CustomWatermarkAssetHelper.applyAndSyncWatermark(config)
+    }
     
     // 切换深色模式
     fun toggleDarkMode() {

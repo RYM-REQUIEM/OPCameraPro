@@ -8,7 +8,8 @@ data class AppConfig(
     val otherSettings: OtherSettings = OtherSettings(),
     val appSettings: AppSettings = AppSettings(),
     val metadata: ConfigMetadata = ConfigMetadata(),
-    val gallerySettings: GallerySettings = GallerySettings()
+    val gallerySettings: GallerySettings = GallerySettings(),
+    val customWatermark: CustomWatermarkConfig = CustomWatermarkConfig()
 )
 
 /**
@@ -304,6 +305,57 @@ data class GallerySettings(
 
     // AI 人像补光
     val enableAILighting: Boolean = false
+)
+
+/**
+ * Конфигурация встроенного конструктора кастомных водяных знаков.
+ * Подменяет выбранный штатный слот ColorOS (watermark_master_styles/<targetSlot>.json),
+ * благодаря чему фото сохраняет нативный styleId и на 100% редактируется в Галерее.
+ */
+data class CustomWatermarkConfig(
+    val enabled: Boolean = false,
+    // Целевой штатный слот: overlay -> text_style_2/1/3, hassel_text_style_1; frame -> realme_brand_imprint_inspirationPhoto_1, personalize_masterSign_1, hassel_style_1
+    val targetSlot: String = "text_style_2",
+    // Режим: "overlay" (поверх фото) или "frame" (нижняя рамка)
+    val layoutMode: String = "overlay",
+    // Выравнивание по горизонтали: "left", "center", "right"
+    val horizontalAlign: String = "center",
+    // Положение по вертикали (для режима overlay): "bottom" или "top"
+    val verticalPosition: String = "bottom",
+    // Отступы от краёв фото (в единицах baseImageSize=360)
+    val borderX: Float = 16f,
+    val borderY: Float = 16f,
+    // Параметры рамки (для режима frame)
+    val frameHeight: Float = 58f,
+    val frameBgColor: String = "#FFFFFF",
+    // Левая картинка (рядом с текстом слева)
+    val leftImageEnabled: Boolean = false,
+    val leftImagePath: String = "",
+    val leftImageHeight: Float = 26f,
+    val leftImageAspect: Float = 1f,
+    val leftImageMargin: Float = 6f,
+    val leftImageAlpha: Float = 1f,
+    // Правая картинка (рядом с текстом справа)
+    val rightImageEnabled: Boolean = false,
+    val rightImagePath: String = "",
+    val rightImageHeight: Float = 26f,
+    val rightImageAspect: Float = 1f,
+    val rightImageMargin: Float = 6f,
+    val rightImageAlpha: Float = 1f,
+    // Основная строка текста
+    val useDeviceModelName: Boolean = true,
+    val titleText: String = "",
+    val titleSize: Float = 11f,
+    val titleWeight: Int = 600,
+    val titleColor: String = "#FFFFFF",
+    // Подзаголовок: "none", "exif", "datetime", "location", "custom"
+    val subtitleMode: String = "none",
+    val subtitleText: String = "",
+    val subtitleSize: Float = 8f,
+    val subtitleColor: String = "#E0FFFFFF",
+    val textShadow: Boolean = true,
+    // Ревизия ассетов — гарантирует сброс статического кэша sLogoBitmap в Камере
+    val assetRevision: Long = 1L
 )
 
 /**

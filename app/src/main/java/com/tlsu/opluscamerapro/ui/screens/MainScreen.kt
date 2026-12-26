@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BrandingWatermark
 import androidx.compose.material.icons.filled.Camera
 import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material.icons.filled.Settings
@@ -40,6 +41,7 @@ import com.tlsu.opluscamerapro.ui.MainViewModel
 import com.tlsu.opluscamerapro.ui.screens.camera.CameraSettingsScreen
 import com.tlsu.opluscamerapro.ui.screens.module.ModuleSettingsScreen
 import com.tlsu.opluscamerapro.ui.screens.gallery.GallerySettingsScreen
+import com.tlsu.opluscamerapro.ui.screens.watermark.CustomWatermarkScreen
 
 /**
  * 主屏幕
@@ -71,10 +73,16 @@ fun MainScreen(viewModel: MainViewModel) {
                     onClick = { currentPage = 1 }
                 )
                 NavigationBarItem(
-                    icon = { Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.module_settings)) },
-                    label = { Text(stringResource(R.string.module_settings)) },
+                    icon = { Icon(Icons.Filled.BrandingWatermark, contentDescription = stringResource(R.string.wm_tab_title)) },
+                    label = { Text(stringResource(R.string.wm_tab_title)) },
                     selected = currentPage == 2,
                     onClick = { currentPage = 2 }
+                )
+                NavigationBarItem(
+                    icon = { Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.module_settings)) },
+                    label = { Text(stringResource(R.string.module_settings)) },
+                    selected = currentPage == 3,
+                    onClick = { currentPage = 3 }
                 )
             }
         }
@@ -91,7 +99,12 @@ fun MainScreen(viewModel: MainViewModel) {
                     snackbarHostState = snackbarHostState,
                     coroutineScope = coroutineScope
                 )
-                2 -> ModuleSettingsScreen(
+                2 -> CustomWatermarkScreen(
+                    viewModel = viewModel,
+                    snackbarHostState = snackbarHostState,
+                    coroutineScope = coroutineScope
+                )
+                3 -> ModuleSettingsScreen(
                     viewModel = viewModel,
                     snackbarHostState = snackbarHostState,
                     coroutineScope = coroutineScope

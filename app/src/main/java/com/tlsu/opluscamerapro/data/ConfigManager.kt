@@ -3,6 +3,7 @@ package com.tlsu.opluscamerapro.data
 import android.annotation.SuppressLint
 import android.content.Context
 import android.util.Log
+import com.tlsu.opluscamerapro.utils.CustomWatermarkJsonBuilder
 import com.tlsu.opluscamerapro.utils.DeviceCheck
 import com.tlsu.opluscamerapro.utils.App
 import com.topjohnwu.superuser.Shell
@@ -221,6 +222,45 @@ object ConfigManager {
                 enableAILighting = gallerySettingsObj.optBoolean("enableAILighting", false)
             )
             
+            // 解析自定义水印设置
+            val customWmObj = json.optJSONObject("customWatermark") ?: JSONObject()
+            val customWatermark = CustomWatermarkJsonBuilder.sanitizeConfig(
+                CustomWatermarkConfig(
+                    enabled = customWmObj.optBoolean("enabled", false),
+                    targetSlot = customWmObj.optString("targetSlot", CustomWatermarkJsonBuilder.DEFAULT_OVERLAY_SLOT),
+                    layoutMode = customWmObj.optString("layoutMode", "overlay"),
+                    horizontalAlign = customWmObj.optString("horizontalAlign", "center"),
+                    verticalPosition = customWmObj.optString("verticalPosition", "bottom"),
+                    borderX = customWmObj.optDouble("borderX", 16.0).toFloat(),
+                    borderY = customWmObj.optDouble("borderY", 16.0).toFloat(),
+                    frameHeight = customWmObj.optDouble("frameHeight", 58.0).toFloat(),
+                    frameBgColor = customWmObj.optString("frameBgColor", "#FFFFFF"),
+                    leftImageEnabled = customWmObj.optBoolean("leftImageEnabled", false),
+                    leftImagePath = customWmObj.optString("leftImagePath", ""),
+                    leftImageHeight = customWmObj.optDouble("leftImageHeight", 26.0).toFloat(),
+                    leftImageAspect = customWmObj.optDouble("leftImageAspect", 1.0).toFloat(),
+                    leftImageMargin = customWmObj.optDouble("leftImageMargin", 6.0).toFloat(),
+                    leftImageAlpha = customWmObj.optDouble("leftImageAlpha", 1.0).toFloat(),
+                    rightImageEnabled = customWmObj.optBoolean("rightImageEnabled", false),
+                    rightImagePath = customWmObj.optString("rightImagePath", ""),
+                    rightImageHeight = customWmObj.optDouble("rightImageHeight", 26.0).toFloat(),
+                    rightImageAspect = customWmObj.optDouble("rightImageAspect", 1.0).toFloat(),
+                    rightImageMargin = customWmObj.optDouble("rightImageMargin", 6.0).toFloat(),
+                    rightImageAlpha = customWmObj.optDouble("rightImageAlpha", 1.0).toFloat(),
+                    useDeviceModelName = customWmObj.optBoolean("useDeviceModelName", true),
+                    titleText = customWmObj.optString("titleText", ""),
+                    titleSize = customWmObj.optDouble("titleSize", 11.0).toFloat(),
+                    titleWeight = customWmObj.optInt("titleWeight", 600),
+                    titleColor = customWmObj.optString("titleColor", "#FFFFFF"),
+                    subtitleMode = customWmObj.optString("subtitleMode", "none"),
+                    subtitleText = customWmObj.optString("subtitleText", ""),
+                    subtitleSize = customWmObj.optDouble("subtitleSize", 8.0).toFloat(),
+                    subtitleColor = customWmObj.optString("subtitleColor", "#E0FFFFFF"),
+                    textShadow = customWmObj.optBoolean("textShadow", true),
+                    assetRevision = customWmObj.optLong("assetRevision", 1L)
+                )
+            )
+
             // 解析元数据
             val metadataObj = json.optJSONObject("metadata") ?: JSONObject()
             val metadata = ConfigMetadata(
@@ -237,6 +277,7 @@ object ConfigManager {
                 otherSettings = otherSettings,
                 appSettings = appSettings,
                 gallerySettings = gallerySettings,
+                customWatermark = customWatermark,
                 metadata = metadata
             )
         } catch (e: Exception) {
@@ -351,6 +392,43 @@ object ConfigManager {
                     put("enableOliveCoverProXDR", config.gallerySettings.enableOliveCoverProXDR)
                     put("enableLumoWatermark", config.gallerySettings.enableLumoWatermark)
                     put("enableAILighting", config.gallerySettings.enableAILighting)
+                })
+
+                // 保存自定义水印设置
+                put("customWatermark", JSONObject().apply {
+                    val wm = CustomWatermarkJsonBuilder.sanitizeConfig(config.customWatermark)
+                    put("enabled", wm.enabled)
+                    put("targetSlot", wm.targetSlot)
+                    put("layoutMode", wm.layoutMode)
+                    put("horizontalAlign", wm.horizontalAlign)
+                    put("verticalPosition", wm.verticalPosition)
+                    put("borderX", wm.borderX.toDouble())
+                    put("borderY", wm.borderY.toDouble())
+                    put("frameHeight", wm.frameHeight.toDouble())
+                    put("frameBgColor", wm.frameBgColor)
+                    put("leftImageEnabled", wm.leftImageEnabled)
+                    put("leftImagePath", wm.leftImagePath)
+                    put("leftImageHeight", wm.leftImageHeight.toDouble())
+                    put("leftImageAspect", wm.leftImageAspect.toDouble())
+                    put("leftImageMargin", wm.leftImageMargin.toDouble())
+                    put("leftImageAlpha", wm.leftImageAlpha.toDouble())
+                    put("rightImageEnabled", wm.rightImageEnabled)
+                    put("rightImagePath", wm.rightImagePath)
+                    put("rightImageHeight", wm.rightImageHeight.toDouble())
+                    put("rightImageAspect", wm.rightImageAspect.toDouble())
+                    put("rightImageMargin", wm.rightImageMargin.toDouble())
+                    put("rightImageAlpha", wm.rightImageAlpha.toDouble())
+                    put("useDeviceModelName", wm.useDeviceModelName)
+                    put("titleText", wm.titleText)
+                    put("titleSize", wm.titleSize.toDouble())
+                    put("titleWeight", wm.titleWeight)
+                    put("titleColor", wm.titleColor)
+                    put("subtitleMode", wm.subtitleMode)
+                    put("subtitleText", wm.subtitleText)
+                    put("subtitleSize", wm.subtitleSize.toDouble())
+                    put("subtitleColor", wm.subtitleColor)
+                    put("textShadow", wm.textShadow)
+                    put("assetRevision", wm.assetRevision)
                 })
                 
                 // 保存元数据
@@ -474,17 +552,36 @@ object ConfigManager {
         return _configState.value
     }
     
+    @Volatile
+    private var cachedPrefs: XSharedPreferences? = null
+
+    @Volatile
+    private var lastReloadedJson: String? = null
+
+    @Volatile
+    private var lastFileMtime: Long = -1L
+
     // 重新加载配置（在宿主进程中禁止调用 su）
     fun reloadConfig() {
         val jsonStr = runCatching {
-            val prefs = XSharedPreferences("com.tlsu.opluscamerapro", "opcamerapro_prefs")
-            prefs.makeWorldReadable()
-            prefs.reload()
+            val prefs = cachedPrefs ?: XSharedPreferences("com.tlsu.opluscamerapro", "opcamerapro_prefs").also {
+                it.makeWorldReadable()
+                cachedPrefs = it
+            }
+            if (prefs.hasFileChanged() || lastReloadedJson == null) {
+                prefs.reload()
+            }
             prefs.getString("config_json", null)?.takeIf { it.isNotBlank() }
         }.getOrNull() ?: runCatching {
             val file = File(CONFIG_FILE)
             if (file.isFile && file.canRead()) {
-                file.readText().takeIf { it.isNotBlank() }
+                val mtime = file.lastModified()
+                if (mtime != lastFileMtime || lastReloadedJson == null) {
+                    lastFileMtime = mtime
+                    file.readText().takeIf { it.isNotBlank() }
+                } else {
+                    lastReloadedJson
+                }
             } else null
         }.getOrNull() ?: runCatching {
             val pkg = android.app.AndroidAppHelper.currentPackageName()
@@ -495,7 +592,8 @@ object ConfigManager {
             } else null
         }.getOrNull()
 
-        if (!jsonStr.isNullOrBlank()) {
+        if (!jsonStr.isNullOrBlank() && jsonStr != lastReloadedJson) {
+            lastReloadedJson = jsonStr
             val config = parseConfig(jsonStr)
             _configState.update { config }
             Log.d(TAG, "Config reloaded successfully, AI Composition = ${config.gallerySettings.enableAIComposition}")
